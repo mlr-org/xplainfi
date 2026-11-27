@@ -457,7 +457,8 @@ expect_draw_major_row_order = function(
 # order, in-mask cells unchanged, out-of-mask cells resampled, and a resampled x2 tracking
 # x1 whenever x1 is conditioned on (each row uses its own conditioning set).
 # `min_cor` is lower for ARF, whose leaf-wise densities smooth the near-copy.
-expect_sample_masked = function(sampler_class, samples_per_row = 3L, min_cor = 0.9, ...) {
+# `min_changed` is lower for kNN, whose donor pool contains the row itself.
+expect_sample_masked = function(sampler_class, samples_per_row = 3L, min_cor = 0.9, min_changed = 0.9, ...) {
   n = 200L
   x1 = rnorm(n)
   dt = data.table::data.table(y = rnorm(n), x1 = x1, x2 = x1 + rnorm(n, sd = 0.05), x3 = rnorm(n))
@@ -477,7 +478,7 @@ expect_sample_masked = function(sampler_class, samples_per_row = 3L, min_cor = 0
   for (feature in colnames(mask)) {
     keep = mask_expanded[, feature]
     testthat::expect_equal(out[[feature]][keep], expanded[[feature]][keep], info = feature)
-    testthat::expect_gt(mean(out[[feature]][!keep] != expanded[[feature]][!keep]), 0.9)
+    testthat::expect_gt(mean(out[[feature]][!keep] != expanded[[feature]][!keep]), min_changed)
   }
   conditioned = mask_expanded[, "x1"] & !mask_expanded[, "x2"]
   testthat::expect_gt(cor(out$x2[conditioned], expanded$x1[conditioned]), min_cor)

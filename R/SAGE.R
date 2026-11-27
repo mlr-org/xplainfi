@@ -124,6 +124,11 @@ SAGE = R6Class(
     #' @param n_samples (`integer(1)`: `100L`) Number of samples to use for marginalizing out-of-coalition features.
     #'   For [MarginalSAGE], this is the number of marginal data samples ("background data" in other implementations).
     #'   For [ConditionalSAGE], this is the number of conditional samples per test instance retrieved from `sampler`.
+    #'   Predictions are averaged over these samples before the loss is taken, so with a small value the loss also
+    #'   carries the prediction variance over the out-of-coalition features, divided by `n_samples` (exactly so for
+    #'   squared error).
+    #'   That variance is larger for smaller coalitions, so this biases the SAGE values themselves,
+    #'   equally for all estimators, not just their precision.
     #' @param early_stopping (`logical(1)`: `FALSE`) Whether to stop once the convergence criterion is met,
     #'   rather than spending the full budget.
     #'   Applies to the permutation and kernel estimators; setting it for `estimator = "exact"` is a warning.

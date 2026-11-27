@@ -211,16 +211,13 @@ ConditionalARFSampler = R6Class(
 
     #' @description
     #' Sample from external data with a row-specific conditioning set, see [ConditionalSampler].
-    #' All rows go through a single [arf::forge()] call, with each row's resampled features passed as missing evidence.
+    #' Rows with a non-empty conditioning set go through a single [arf::forge()] call, with each row's resampled
+    #' features passed as missing evidence. Rows with an empty conditioning set are drawn marginally in one further call.
     #' @param newdata ([`data.table`][data.table::data.table]) External data to use.
     #' @param mask (`logical` matrix) One row per row of `newdata` and one named column per feature.
     #' @param samples_per_row (`integer(1)`: `1L`) Number of independent samples per input row.
     #' @return [data.table][data.table::data.table] with `samples_per_row * nrow(newdata)` rows in draw-major order.
     sample_masked = function(newdata, mask, samples_per_row = 1L) {
-      # forge needs at least one evidence column per row; the grouped default handles rows without one.
-      if (!all(rowSums(mask) > 0L)) {
-        return(super$sample_masked(newdata, mask, samples_per_row))
-      }
       newdata = as.data.table(newdata)
       checkmate::assert_matrix(mask, mode = "logical", any.missing = FALSE, nrows = nrow(newdata), col.names = "unique")
       checkmate::assert_subset(colnames(mask), self$task$feature_names)
@@ -228,26 +225,31 @@ ConditionalARFSampler = R6Class(
 
       n = nrow(newdata)
       features = colnames(mask)
-      # Only in-mask features are evidence, matching `conditioning_set = coalition` in `$sample_newdata()`.
-      evidence = newdata[, .SD, .SDcols = features]
-      for (j in seq_along(features)) {
-        set(evidence, i = which(!mask[, j]), j = features[j], value = NA)
+      empty = rowSums(mask) == 0L
+      parts = list()
+      positions = list()
+      # Draw-major position of (row, draw) pairs among all n * samples_per_row output rows.
+      draw_major = function(idx) {
+        rep(idx, times = samples_per_row) + rep((seq_len(samples_per_row) - 1L) * n, each = length(idx))
       }
 
-      synthetic = arf::forge(
-        params = self$psi,
-        n_synth = samples_per_row,
-        evidence = evidence,
-        evidence_row_mode = "separate",
-        round = self$param_set$values$round %||% TRUE,
-        sample_NAs = FALSE,
-        nomatch = "force",
-        verbose = self$param_set$values$verbose %||% FALSE,
-        stepsize = self$param_set$values$stepsize %||% 0,
-        parallel = self$param_set$values$parallel %||% FALSE
-      )
-      # forge is evidence-major, the sampler contract is draw-major.
-      synthetic = synthetic[order(rep(seq_len(samples_per_row), times = n))]
+      if (any(!empty)) {
+        idx = which(!empty)
+        # Only in-mask features are evidence, matching `conditioning_set = coalition` in `$sample_newdata()`.
+        evidence = newdata[idx, .SD, .SDcols = features]
+        for (j in seq_along(features)) {
+          set(evidence, i = which(!mask[idx, j]), j = features[j], value = NA)
+        }
+        parts[[length(parts) + 1L]] = private$.forge(evidence, n_synth = samples_per_row)
+        positions[[length(positions) + 1L]] = draw_major(idx)
+      }
+      if (any(empty)) {
+        # forge needs at least one evidence column per row, so these rows get marginal draws, which are exchangeable.
+        idx = which(empty)
+        parts[[length(parts) + 1L]] = private$.forge(NULL, n_synth = length(idx) * samples_per_row)
+        positions[[length(positions) + 1L]] = draw_major(idx)
+      }
+      synthetic = rbindlist(parts, use.names = TRUE)[order(unlist(positions))]
 
       out = newdata[rep.int(seq_len(n), times = samples_per_row)]
       for (j in seq_along(features)) {
@@ -272,20 +274,6 @@ ConditionalARFSampler = R6Class(
       verbose = NULL,
       parallel = NULL
     ) {
-      round = resolve_param(round, self$param_set$values$round, TRUE)
-      stepsize = resolve_param(stepsize, self$param_set$values$stepsize, 0)
-      verbose = resolve_param(verbose, self$param_set$values$verbose, FALSE)
-      parallel = resolve_param(parallel, self$param_set$values$parallel, FALSE)
-
-      if (parallel && (!foreach::getDoParRegistered() || foreach::getDoParName() == "doSEQ")) {
-        cli::cli_abort(c(
-          x = "{.code parallel = TRUE} but no parallel backend is registered.",
-          i = "This can happen when a sampler saved with {.fun saveRDS} is loaded in a new session.",
-          i = "Register a backend first, e.g. {.code doParallel::registerDoParallel(cores = 4)}",
-          i = "Or set {.code parallel = FALSE} in the {.fun $sample} call."
-        ))
-      }
-
       n = nrow(data)
 
       if (length(conditioning_set) == 0) {
@@ -300,21 +288,8 @@ ConditionalARFSampler = R6Class(
         # marginal draws so every (instance, draw) pair gets its own sample, so request
         # the full count up front; no reshape needed since marginal draws are
         # exchangeable across instances.
-        synthetic = arf::forge(
-          params = self$psi,
-          n_synth = n * samples_per_row,
-          evidence = NULL,
-          evidence_row_mode = "separate",
-          round = round,
-          sample_NAs = FALSE,
-          nomatch = "force",
-          verbose = verbose,
-          stepsize = stepsize,
-          parallel = parallel
-        )
+        synthetic = private$.forge(NULL, n * samples_per_row, round, stepsize, verbose, parallel)
       } else {
-        evidence = data[, .SD, .SDcols = conditioning_set]
-
         if (xplain_opt("debug")) {
           cli::cli_inform(c(
             i = "Feature is {.val {feature}}",
@@ -322,32 +297,48 @@ ConditionalARFSampler = R6Class(
             i = "samples_per_row = {.val {samples_per_row}}"
           ))
         }
-
-        synthetic = arf::forge(
-          params = self$psi,
-          n_synth = samples_per_row,
-          evidence = evidence,
-          evidence_row_mode = "separate",
-          round = round,
-          sample_NAs = FALSE,
-          nomatch = "force",
-          verbose = verbose,
-          stepsize = stepsize,
-          parallel = parallel
-        )
-
-        if (samples_per_row > 1L) {
-          # arf returns evidence-major: e1d1, e1d2, ..., e1dk, e2d1, ..., endk
-          # we want draw-major: e1d1, e2d1, ..., end1, e1d2, ..., endk
-          draw_idx = ((seq_len(n * samples_per_row) - 1L) %% samples_per_row) + 1L
-          synthetic = synthetic[order(draw_idx)]
-        }
+        evidence = data[, .SD, .SDcols = conditioning_set]
+        synthetic = private$.forge(evidence, samples_per_row, round, stepsize, verbose, parallel)
       }
 
       out = data[rep.int(seq_len(.N), times = samples_per_row)]
       out[, (feature) := synthetic[, .SD, .SDcols = feature]]
 
       out[, .SD, .SDcols = c(self$task$target_names, self$task$feature_names)]
+    },
+
+    # Single entry point to arf::forge(): resolves call-level overrides against the param set,
+    # guards the parallel backend, and returns draws in the sampler's draw-major order.
+    .forge = function(evidence, n_synth, round = NULL, stepsize = NULL, verbose = NULL, parallel = NULL) {
+      parallel = resolve_param(parallel, self$param_set$values$parallel, FALSE)
+      if (parallel && (!foreach::getDoParRegistered() || foreach::getDoParName() == "doSEQ")) {
+        cli::cli_abort(c(
+          x = "{.code parallel = TRUE} but no parallel backend is registered.",
+          i = "This can happen when a sampler saved with {.fun saveRDS} is loaded in a new session.",
+          i = "Register a backend first, e.g. {.code doParallel::registerDoParallel(cores = 4)}",
+          i = "Or set {.code parallel = FALSE} in the {.fun $sample} call."
+        ))
+      }
+
+      synthetic = arf::forge(
+        params = self$psi,
+        n_synth = n_synth,
+        evidence = evidence,
+        evidence_row_mode = "separate",
+        round = resolve_param(round, self$param_set$values$round, TRUE),
+        sample_NAs = FALSE,
+        nomatch = "force",
+        verbose = resolve_param(verbose, self$param_set$values$verbose, FALSE),
+        stepsize = resolve_param(stepsize, self$param_set$values$stepsize, 0),
+        parallel = parallel
+      )
+
+      if (!is.null(evidence) && n_synth > 1L) {
+        # arf returns evidence-major: e1d1, e1d2, ..., e1dk, e2d1, ..., endk
+        # we want draw-major: e1d1, e2d1, ..., end1, e1d2, ..., endk
+        synthetic = synthetic[order(rep(seq_len(n_synth), times = nrow(evidence)))]
+      }
+      synthetic
     }
   )
 )

@@ -257,3 +257,45 @@ test_that("ConditionalARFSampler sample_masked with a shared mask reproduces sam
   set.seed(8150)
   expect_equal(sampler$sample_masked(newdata, mask, samples_per_row = 3L), expected)
 })
+
+test_that("ConditionalARFSampler sample_masked handles empty masks and factor features", {
+  skip_if_not_installed("arf")
+  set.seed(3961)
+  n = 120L
+  x1 = rnorm(n)
+  dt = data.table::data.table(
+    y = rnorm(n),
+    x1 = x1,
+    x2 = factor(ifelse(x1 > 0, "hi", "lo")),
+    x3 = rnorm(n)
+  )
+  task = mlr3::as_task_regr(dt, target = "y")
+  sampler = ConditionalARFSampler$new(task, verbose = FALSE)
+
+  newdata = task$data(rows = 1:30)
+  mask = matrix(FALSE, nrow = 30L, ncol = 3L, dimnames = list(NULL, c("x1", "x2", "x3")))
+  mask[1:15, "x1"] = TRUE
+  # Rows 16:30 have an empty mask and are drawn marginally.
+
+  n_calls = 0L
+  real_forge = arf::forge
+  out = testthat::with_mocked_bindings(
+    forge = function(...) {
+      n_calls <<- n_calls + 1L
+      real_forge(...)
+    },
+    .package = "arf",
+    sampler$sample_masked(newdata, mask, samples_per_row = 2L)
+  )
+
+  expect_equal(n_calls, 2L)
+  expect_equal(nrow(out), 60L)
+  expect_named(out, c("y", "x1", "x2", "x3"))
+  checkmate::expect_factor(out$x2, levels = levels(dt$x2), any.missing = FALSE)
+  expect_equal(out$y, rep(newdata$y, times = 2L))
+  conditioned = rep(1:30 <= 15L, times = 2L)
+  expect_equal(out$x1[conditioned], rep(newdata$x1[1:15], times = 2L))
+  # The resampled factor follows its conditioning feature, which marginal draws cannot.
+  expect_gt(mean(out$x2[conditioned] == ifelse(out$x1[conditioned] > 0, "hi", "lo")), 0.7)
+  expect_gt(mean(out$x1[!conditioned] != rep(newdata$x1[16:30], times = 2L)), 0.9)
+})

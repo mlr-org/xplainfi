@@ -203,7 +203,8 @@ See \link{FeatureSampler}\verb{$sample()} for output shape and ordering.}
 \if{latex}{\out{\hypertarget{method-ConditionalARFSampler-sample_masked}{}}}
 \subsection{\code{ConditionalARFSampler$sample_masked()}}{
   Sample from external data with a row-specific conditioning set, see \link{ConditionalSampler}.
-All rows go through a single \code{\link[arf:forge]{arf::forge()}} call, with each row's resampled features passed as missing evidence.
+Rows with a non-empty conditioning set go through a single \code{\link[arf:forge]{arf::forge()}} call, with each row's resampled
+features passed as missing evidence. Rows with an empty conditioning set are drawn marginally in one further call.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{ConditionalARFSampler$sample_masked(newdata, mask, samples_per_row = 1L)}

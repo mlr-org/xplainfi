@@ -210,7 +210,12 @@ whose cost grows as \code{2^n_features}; construction aborts above it.}
       \item{\code{batch_size}}{(\code{integer(1)}: \code{5000L}) Maximum number of observations to process in a single prediction call.}
       \item{\code{n_samples}}{(\code{integer(1)}: \code{100L}) Number of samples to use for marginalizing out-of-coalition features.
 For \link{MarginalSAGE}, this is the number of marginal data samples ("background data" in other implementations).
-For \link{ConditionalSAGE}, this is the number of conditional samples per test instance retrieved from \code{sampler}.}
+For \link{ConditionalSAGE}, this is the number of conditional samples per test instance retrieved from \code{sampler}.
+Predictions are averaged over these samples before the loss is taken, so with a small value the loss also
+carries the prediction variance over the out-of-coalition features, divided by \code{n_samples} (exactly so for
+squared error).
+That variance is larger for smaller coalitions, so this biases the SAGE values themselves,
+equally for all estimators, not just their precision.}
       \item{\code{early_stopping}}{(\code{logical(1)}: \code{FALSE}) Whether to stop once the convergence criterion is met,
 rather than spending the full budget.
 Applies to the permutation and kernel estimators; setting it for \code{estimator = "exact"} is a warning.

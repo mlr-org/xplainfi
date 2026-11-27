@@ -276,3 +276,9 @@ test_that("ConditionalKNNSampler distance parameter", {
   )
   expect_error(ConditionalKNNSampler$new(task, distance = "manhattan"), "should be one of")
 })
+
+test_that("ConditionalKNNSampler sample_masked conditions each row on its own mask", {
+  skip_if_not_installed("FNN")
+  set.seed(7319)
+  expect_sample_masked(ConditionalKNNSampler, min_changed = 0.6)
+})

@@ -150,8 +150,11 @@ test_that("kernel estimator converges to the exact estimator", {
 })
 
 test_that("ConditionalSAGE kernel estimator converges to the exact estimator", {
+  skip_if_not_installed("ranger")
+  skip_if_not_installed("mlr3learners")
   set.seed(2903)
-  task = sim_dgp_correlated(300)
+  # Ewald: near-duplicate features and an x4 * x5 interaction, so the game is not additive.
+  task = sim_dgp_ewald(300)
   learner = lrn("regr.ranger", num.trees = 25)
   resampling = rsmp("holdout")$instantiate(task)
   sampler = ConditionalGaussianSampler$new(task)
@@ -201,6 +204,23 @@ test_that("ConditionalSAGE kernel estimator works with the default ARF sampler",
   sage$compute()
   expect_importance_dt(sage$importance(), features = sage$features)
   expect_equal(sage$budget$used, 300)
+})
+
+test_that("ConditionalSAGE kernel estimator works for multiclass classification", {
+  set.seed(5884)
+  task = tsk("iris")
+  sage = ConditionalSAGE$new(
+    task,
+    lrn("classif.rpart", predict_type = "prob"),
+    msr("classif.logloss"),
+    sampler = ConditionalGaussianSampler$new(task),
+    estimator = "kernel",
+    n_coalitions = 200L,
+    n_samples = 10L
+  )
+  sage$compute()
+  expect_importance_dt(sage$importance(), features = sage$features)
+  checkmate::expect_numeric(sage$convergence()$se, lower = 0, finite = TRUE)
 })
 
 test_that("kernel estimator plots convergence and reuses its budget across resampling iterations", {
