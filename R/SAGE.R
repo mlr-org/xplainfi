@@ -422,14 +422,17 @@ SAGE = R6Class(
           )
         })
 
-        # Extract scores from all results (always list format now)
-        all_scores = c(list(first_result$scores), lapply(remaining_results, function(x) x$scores))
+        all_results = c(list(first_result), remaining_results)
       } else {
-        all_scores = list(first_result$scores)
+        all_results = list(first_result)
       }
 
       # Combine results across resampling iterations
-      scores = rbindlist(all_scores, idcol = "iter_rsmp")
+      scores = rbindlist(lapply(all_results, `[[`, "scores"), idcol = "iter_rsmp")
+      value_functions = lapply(all_results, `[[`, "value_function")
+      private$.value_function = if (all(lengths(value_functions) > 0L)) {
+        rbindlist(value_functions, idcol = "iter_rsmp")
+      }
 
       # iter_rsmp, feature, importance -- score_baseline or so don't apply here
       private$.scores = scores
@@ -444,6 +447,21 @@ SAGE = R6Class(
       self$converged = if (identical(self$param_set$values$estimator, "exact")) NA else FALSE
       private$.budget_used = NULL
       private$.n_test = NULL
+      private$.value_function = NULL
+    },
+
+    #' @description
+    #' The SAGE value function \eqn{v(S)} on every evaluated coalition \eqn{S}, per resampling iteration:
+    #' the test-set loss with the features outside \eqn{S} marginalized, relative to the empty coalition,
+    #' so that \eqn{v(\emptyset) = 0} and the SAGE values are the Shapley values of \eqn{v}.
+    #' Recorded by `estimator = "exact"`, which evaluates all `2^p` coalitions.
+    #' The sampling estimators do not evaluate a fixed set of coalitions on the whole test set and record nothing.
+    #' For [ConditionalSAGE], each value carries the Monte Carlo error of the sampler's `n_samples` draws.
+    #' @return A [`data.table`][data.table::data.table] with columns `iter_rsmp`, `coalition` (list of feature
+    #'   names), `size` (number of features in the coalition), `loss` (test-set loss), and `value`, ordered by
+    #'   coalition within each iteration, or `NULL` before `$compute()` and for the sampling estimators.
+    value_function = function() {
+      private$.value_function
     },
 
     #' @description
@@ -616,6 +634,8 @@ SAGE = R6Class(
     .budget_used = NULL,
     # Test-set size of the first resampling iteration, for $budget$n_rows.
     .n_test = NULL,
+    # v(S) per resampling iteration, recorded by the exact estimator; see $value_function().
+    .value_function = NULL,
 
     # This function computes the SAGE values for a single resampling iteration.
     # It iterates through permutations of features, evaluates coalitions, and calculates marginal contributions.
@@ -797,10 +817,13 @@ SAGE = R6Class(
       # An exhausted budget under early stopping is a different outcome from a planned
       # run and must not pass silently.
       if (early_stopping && !converged) {
-        cli::cli_warn(c(
-          "SAGE did not converge within {.val {n_permutations}} permutations.",
-          "i" = "Raise {.arg n_permutations} to allow more sampling, or relax {.arg se_threshold}."
-        ))
+        sage_warn_not_converged(
+          n_completed,
+          sage_convergence_ratio(current_avg, current_se),
+          se_threshold,
+          unit = "permutations",
+          arg = "n_permutations"
+        )
       }
 
       # Calculate the final average SAGE values based on all completed permutations.
@@ -939,10 +962,13 @@ SAGE = R6Class(
         cli::cli_progress_done()
       }
       if (early_stopping && !converged) {
-        cli::cli_warn(c(
-          "SAGE did not converge within {.val {n_coalitions}} coalition draws.",
-          "i" = "Raise {.arg n_coalitions} to allow more sampling, or relax {.arg se_threshold}."
-        ))
+        sage_warn_not_converged(
+          n_done,
+          sage_convergence_ratio(phi, se),
+          se_threshold,
+          unit = "coalition draws",
+          arg = "n_coalitions"
+        )
       }
 
       list(
@@ -1033,6 +1059,7 @@ SAGE = R6Class(
       # No coalition-sampling error: nothing to converge, no history.
       list(
         scores = data.table(feature = features, importance = as.numeric(phi)),
+        value_function = data.table(coalition = coalitions, size = size, loss = losses, value = v),
         convergence_data = list(
           convergence_history = NULL,
           converged = NA,

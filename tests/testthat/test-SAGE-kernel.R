@@ -276,7 +276,7 @@ test_that("kernel early stopping stops on the criterion and warns when the budge
   expect_equal(sage$budget$used, 512)
   expect_lt(sage$convergence()$ratio[1], 0.5)
 
-  expect_warning(sage$compute(early_stopping = TRUE, se_threshold = 1e-4), "did not converge")
+  expect_warning(sage$compute(early_stopping = TRUE, se_threshold = 1e-4), "did not converge(.|\n)*would be needed")
   expect_false(sage$converged)
   expect_equal(sage$budget$used, 4096)
 

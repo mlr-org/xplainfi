@@ -280,3 +280,20 @@ sage_convergence_ratio = function(importance, se) {
   ratio = if (spread > 0 && is.finite(spread)) max(se) / spread else max(se)
   if (is.finite(ratio)) ratio else NA_real_
 }
+
+# Budget exhausted under early stopping. The SEs shrink as 1 / sqrt(budget), so the ratio
+# reached forecasts the budget the threshold needs (as the reference `sage` package does for
+# its progress bar); a far-off forecast tells the user to relax the threshold rather than
+# keep raising the budget.
+sage_warn_not_converged = function(n_used, ratio, se_threshold, unit, arg) {
+  msg = c("SAGE did not converge within {.val {n_used}} {unit}.")
+  if (!is.na(ratio)) {
+    n_needed = ceiling(n_used * (ratio / se_threshold)^2)
+    msg = c(
+      msg,
+      "i" = "Convergence ratio reached: {.val {signif(ratio, 3)}} (threshold: {.val {se_threshold}}).",
+      "i" = "At the observed rate, about {.val {n_needed}} {unit} would be needed."
+    )
+  }
+  cli::cli_warn(c(msg, "i" = "Raise {.arg {arg}} to allow more sampling, or relax {.arg se_threshold}."))
+}

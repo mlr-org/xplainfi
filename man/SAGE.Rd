@@ -140,6 +140,7 @@ earlier releases and warns on every access.}
     \item \href{#method-SAGE-initialize}{\code{SAGE$new()}}
     \item \href{#method-SAGE-compute}{\code{SAGE$compute()}}
     \item \href{#method-SAGE-reset}{\code{SAGE$reset()}}
+    \item \href{#method-SAGE-value_function}{\code{SAGE$value_function()}}
     \item \href{#method-SAGE-convergence}{\code{SAGE$convergence()}}
     \item \href{#method-SAGE-plot_convergence}{\code{SAGE$plot_convergence()}}
     \item \href{#method-SAGE-clone}{\code{SAGE$clone()}}
@@ -286,6 +287,28 @@ estimator is a warning.}
     \if{html}{\out{<div class="r">}}
     \preformatted{SAGE$reset()}
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-SAGE-value_function"></a>}}
+\if{latex}{\out{\hypertarget{method-SAGE-value_function}{}}}
+\subsection{\code{SAGE$value_function()}}{
+  The SAGE value function \eqn{v(S)} on every evaluated coalition \eqn{S}, per resampling iteration:
+the test-set loss with the features outside \eqn{S} marginalized, relative to the empty coalition,
+so that \eqn{v(\emptyset) = 0} and the SAGE values are the Shapley values of \eqn{v}.
+Recorded by \code{estimator = "exact"}, which evaluates all \code{2^p} coalitions.
+The sampling estimators do not evaluate a fixed set of coalitions on the whole test set and record nothing.
+For \link{ConditionalSAGE}, each value carries the Monte Carlo error of the sampler's \code{n_samples} draws.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{SAGE$value_function()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A \code{\link[data.table:data.table]{data.table}} with columns \code{iter_rsmp}, \code{coalition} (list of feature
+names), \code{size} (number of features in the coalition), \code{loss} (test-set loss), and \code{value}, ordered by
+coalition within each iteration, or \code{NULL} before \verb{$compute()} and for the sampling estimators.
   }
 }
 
