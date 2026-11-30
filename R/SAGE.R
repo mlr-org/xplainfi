@@ -1033,7 +1033,9 @@ SAGE = R6Class(
       # Evaluate in chunks; input order is preserved, so losses align with masks. The
       # chunk bounds the materialized expansion (each coalition expands to
       # n_test * n_samples rows), while `batch_size` bounds the rows per prediction call.
-      chunk = 256L
+      # About 2e6 expanded rows per chunk keeps memory in the low GB for any test set size.
+      rows_per_coalition = nrow(test_dt) * self$param_set$values$n_samples
+      chunk = as.integer(min(256L, max(1L, floor(2e6 / rows_per_coalition))))
       losses = numeric(n_coal)
       start = 1L
       while (start <= n_coal) {
