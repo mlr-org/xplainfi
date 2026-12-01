@@ -93,7 +93,7 @@ sage_custom$compute()
   sampler = NULL,
   batch_size = 5000L,
   n_samples = 100L,
-  early_stopping = FALSE,
+  early_stopping = NULL,
   se_threshold = 0.025,
   min_permutations = 10L,
   check_interval = 1L

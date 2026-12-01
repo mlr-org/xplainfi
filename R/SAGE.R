@@ -115,7 +115,9 @@ SAGE = R6Class(
     #' @param n_coalitions (`integer(1)`: `NULL`) Number of paired coalition draws for `estimator = "kernel"`.
     #'   Each draw evaluates a coalition and its complement on one test observation, so the cost is
     #'   `2 + 2 * n_coalitions` evaluated coalitions.
-    #'   If unset, defaults to `2048L`.
+    #'   If unset, defaults to `65536L` (`2^16`), an upper bound under the default early stopping:
+    #'   games that converge need far fewer draws (about `1e4` to `1e5` in our calibration), and
+    #'   runs whose forecast exceeds it more than tenfold give up early (see `early_stopping`).
     #'   Check whether the budget suffices with `$convergence()` or `$plot_convergence()`, or let
     #'   `early_stopping` decide.
     #' @param max_features (`integer(1)`: `12L`) Cap on the number of features for `estimator = "exact"`,
@@ -129,11 +131,16 @@ SAGE = R6Class(
     #'   squared error).
     #'   That variance is larger for smaller coalitions, so this biases the SAGE values themselves,
     #'   equally for all estimators, not just their precision.
-    #' @param early_stopping (`logical(1)`: `FALSE`) Whether to stop once the convergence criterion is met,
+    #' @param early_stopping (`logical(1)`: `NULL`) Whether to stop once the convergence criterion is met,
     #'   rather than spending the full budget.
+    #'   If unset, `TRUE` for `estimator = "kernel"` (as in the reference Python `sage` package) and `FALSE`
+    #'   otherwise.
     #'   Applies to the permutation and kernel estimators; setting it for `estimator = "exact"` is a warning.
     #'   The budget then acts as an upper bound: if the criterion is not met within it, the values are
     #'   returned with a warning and `$budget` reports `converged = FALSE`.
+    #'   The kernel estimator also stops early when, after `2048` draws, the budget the criterion needs
+    #'   (forecast from the `1 / sqrt(n)` decay of the SEs) exceeds `n_coalitions` more than tenfold,
+    #'   since spending the rest would not reach it; set `early_stopping = FALSE` to always spend the full budget.
     #' @param se_threshold (`numeric(1)`: `0.025`) Convergence threshold for relative standard error.
     #'   Convergence is detected when the maximum relative SE across all features falls below this threshold.
     #'   Relative SE is calculated as SE divided by the range of importance values (max - min),
@@ -161,7 +168,7 @@ SAGE = R6Class(
       max_features = 12L,
       batch_size = 5000L,
       n_samples = 100L,
-      early_stopping = FALSE,
+      early_stopping = NULL,
       se_threshold = 0.025,
       min_permutations = 10L,
       check_interval = 1L
@@ -177,7 +184,10 @@ SAGE = R6Class(
 
       estimator = match.arg(estimator)
       checkmate::assert_int(max_features, lower = 1L)
-      checkmate::assert_flag(early_stopping)
+      # The kernel estimator's per-draw cost is one test observation, so its budget is a cap
+      # sized for slow-converging games, and only early stopping keeps fast ones cheap.
+      early_explicit = !is.null(early_stopping)
+      early_stopping = checkmate::assert_flag(early_stopping %||% (estimator == "kernel"))
       checkmate::assert_number(se_threshold, lower = 0, upper = 1)
       checkmate::assert_int(min_permutations, lower = 1L)
       checkmate::assert_int(check_interval, lower = 1L)
@@ -199,7 +209,7 @@ SAGE = R6Class(
             "i" = "The kernel estimator is controlled by {.arg n_coalitions}."
           ))
         }
-        n_coalitions = checkmate::assert_int(n_coalitions %||% 2048L, lower = 1L)
+        n_coalitions = checkmate::assert_int(n_coalitions %||% 65536L, lower = 1L)
         # The kernel estimator's value-function samples are observation-wise losses.
         if (!has_obs_loss(self$measure)) {
           cli::cli_abort(c(
@@ -221,7 +231,7 @@ SAGE = R6Class(
       # estimator that ignores them is only a warning. early_stopping and se_threshold drive
       # both sampling estimators, the other two only the permutation estimator's checkpointing.
       non_default = c(
-        early_stopping = early_stopping && estimator == "exact",
+        early_stopping = early_explicit && early_stopping && estimator == "exact",
         se_threshold = !identical(se_threshold, 0.025) && estimator == "exact",
         min_permutations = !identical(as.integer(min_permutations), 10L) && estimator != "permutation",
         check_interval = !identical(as.integer(check_interval), 1L) && estimator != "permutation"
@@ -249,11 +259,11 @@ SAGE = R6Class(
       ps = ps(
         estimator = paradox::p_fct(levels = c("permutation", "kernel", "exact"), default = "permutation"),
         n_permutations = paradox::p_int(lower = 1L, default = 10L),
-        n_coalitions = paradox::p_int(lower = 1L, default = 2048L),
+        n_coalitions = paradox::p_int(lower = 1L, default = 65536L),
         max_features = paradox::p_int(lower = 1L, default = 12L),
         batch_size = paradox::p_int(lower = 1L, default = 5000L),
         n_samples = paradox::p_int(lower = 1L, default = 100L),
-        early_stopping = paradox::p_lgl(default = FALSE),
+        early_stopping = paradox::p_lgl(),
         se_threshold = paradox::p_dbl(lower = 0, upper = 1, default = 0.025),
         min_permutations = paradox::p_int(lower = 1L, default = 10L),
         check_interval = paradox::p_int(lower = 1L, default = 1L)
@@ -906,11 +916,12 @@ SAGE = R6Class(
       b_M2 = matrix(0, m, m)
       n_done = 0L
       converged = FALSE
+      gave_up = FALSE
       history = list()
       if (xplain_opt("progress")) {
         cli::cli_progress_bar("Computing SAGE values", total = ceiling(n_coalitions / chunk))
       }
-      while (n_done < n_coalitions && !converged) {
+      while (n_done < n_coalitions && !converged && !gave_up) {
         n_chunk = min(chunk, n_coalitions - n_done)
         zs = matrix(0L, nrow = n_chunk, ncol = m)
         for (i in seq_len(n_chunk)) {
@@ -956,6 +967,14 @@ SAGE = R6Class(
               "i" = "Saved {.val {n_coalitions - n_done}} coalition draws"
             ))
           }
+          # Far out of reach: the rest of the budget would not meet the criterion. The SE
+          # of 2048 draws pins the forecast within a small factor, hence the tenfold margin.
+          n_needed = sage_forecast_budget(n_done, ratio, se_threshold)
+          gave_up = !converged &&
+            n_done >= 4L * chunk &&
+            n_done < n_coalitions &&
+            !is.na(n_needed) &&
+            n_needed > 10 * n_coalitions
         }
       }
       if (xplain_opt("progress")) {
@@ -967,7 +986,8 @@ SAGE = R6Class(
           sage_convergence_ratio(phi, se),
           se_threshold,
           unit = "coalition draws",
-          arg = "n_coalitions"
+          arg = "n_coalitions",
+          gave_up = gave_up
         )
       }
 

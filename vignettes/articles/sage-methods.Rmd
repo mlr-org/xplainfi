@@ -187,6 +187,9 @@ A coalition evaluation therefore costs `n_samples` model rows instead of `n_test
 This requires a measure with an observation-wise loss (`"obs_loss"` in `measure$properties`, e.g. `regr.mse` or `classif.logloss`, but not `classif.auc`).
 It is available for both `MarginalSAGE` and `ConditionalSAGE`.
 
+Because a single observation carries much of the loss variability of the whole test set, the kernel estimator typically needs on the order of `1e4` to `1e5` draws, and it stops early by default (`early_stopping = TRUE`, as in the Python `sage` package).
+`n_coalitions` (default `2^16`) is then a cap rather than a planned cost, and a run whose forecast budget exceeds the cap more than tenfold gives up early with a warning.
+
 ```{r estimator-kernel}
 kernel_sage = MarginalSAGE$new(
 	task = task,
@@ -194,7 +197,6 @@ kernel_sage = MarginalSAGE$new(
 	measure = measure,
 	resampling = resampling,
 	estimator = "kernel",
-	n_coalitions = 4096L,
 	n_samples = 50L
 )
 kernel_sage$compute()

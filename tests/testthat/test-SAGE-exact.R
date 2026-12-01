@@ -136,7 +136,14 @@ test_that("exact estimator records the value function per resampling iteration",
   sage$reset()
   expect_null(sage$value_function())
 
-  kernel = MarginalSAGE$new(task, lrn("regr.rpart"), estimator = "kernel", n_coalitions = 20L, n_samples = 10L)
+  kernel = MarginalSAGE$new(
+    task,
+    lrn("regr.rpart"),
+    estimator = "kernel",
+    n_coalitions = 20L,
+    n_samples = 10L,
+    early_stopping = FALSE
+  )
   kernel$compute()
   expect_null(kernel$value_function())
 })

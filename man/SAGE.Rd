@@ -173,7 +173,7 @@ earlier releases and warns on every access.}
   max_features = 12L,
   batch_size = 5000L,
   n_samples = 100L,
-  early_stopping = FALSE,
+  early_stopping = NULL,
   se_threshold = 0.025,
   min_permutations = 10L,
   check_interval = 1L
@@ -203,7 +203,9 @@ If unset, defaults to \code{10L}.}
       \item{\code{n_coalitions}}{(\code{integer(1)}: \code{NULL}) Number of paired coalition draws for \code{estimator = "kernel"}.
 Each draw evaluates a coalition and its complement on one test observation, so the cost is
 \code{2 + 2 * n_coalitions} evaluated coalitions.
-If unset, defaults to \code{2048L}.
+If unset, defaults to \code{65536L} (\code{2^16}), an upper bound under the default early stopping:
+games that converge need far fewer draws (about \code{1e4} to \code{1e5} in our calibration), and
+runs whose forecast exceeds it more than tenfold give up early (see \code{early_stopping}).
 Check whether the budget suffices with \verb{$convergence()} or \verb{$plot_convergence()}, or let
 \code{early_stopping} decide.}
       \item{\code{max_features}}{(\code{integer(1)}: \code{12L}) Cap on the number of features for \code{estimator = "exact"},
@@ -217,11 +219,16 @@ carries the prediction variance over the out-of-coalition features, divided by \
 squared error).
 That variance is larger for smaller coalitions, so this biases the SAGE values themselves,
 equally for all estimators, not just their precision.}
-      \item{\code{early_stopping}}{(\code{logical(1)}: \code{FALSE}) Whether to stop once the convergence criterion is met,
+      \item{\code{early_stopping}}{(\code{logical(1)}: \code{NULL}) Whether to stop once the convergence criterion is met,
 rather than spending the full budget.
+If unset, \code{TRUE} for \code{estimator = "kernel"} (as in the reference Python \code{sage} package) and \code{FALSE}
+otherwise.
 Applies to the permutation and kernel estimators; setting it for \code{estimator = "exact"} is a warning.
 The budget then acts as an upper bound: if the criterion is not met within it, the values are
-returned with a warning and \verb{$budget} reports \code{converged = FALSE}.}
+returned with a warning and \verb{$budget} reports \code{converged = FALSE}.
+The kernel estimator also stops early when, after \code{2048} draws, the budget the criterion needs
+(forecast from the \code{1 / sqrt(n)} decay of the SEs) exceeds \code{n_coalitions} more than tenfold,
+since spending the rest would not reach it; set \code{early_stopping = FALSE} to always spend the full budget.}
       \item{\code{se_threshold}}{(\code{numeric(1)}: \code{0.025}) Convergence threshold for relative standard error.
 Convergence is detected when the maximum relative SE across all features falls below this threshold.
 Relative SE is calculated as SE divided by the range of importance values (max - min),
