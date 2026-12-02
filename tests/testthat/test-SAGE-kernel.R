@@ -33,7 +33,14 @@ test_that("sage_kernel_solve_constrained recovers an additive game exactly", {
 test_that("MarginalSAGE kernel estimator works for regression and classification", {
   set.seed(4711)
   task = sim_dgp_independent(n = 150)
-  sage = MarginalSAGE$new(task, lrn("regr.rpart"), estimator = "kernel", n_coalitions = 300L, n_samples = 20L)
+  sage = MarginalSAGE$new(
+    task,
+    lrn("regr.rpart"),
+    estimator = "kernel",
+    n_coalitions = 300L,
+    early_stopping = FALSE,
+    n_samples = 20L
+  )
   expect_identical(sage$param_set$values$estimator, "kernel")
   expect_equal(sage$param_set$values$n_coalitions, 300L)
   expect_null(sage$param_set$values$n_permutations)
@@ -64,6 +71,7 @@ test_that("MarginalSAGE kernel estimator works for regression and classification
     msr("classif.logloss"),
     estimator = "kernel",
     n_coalitions = 100L,
+    early_stopping = FALSE,
     n_samples = 20L
   )
   sage_binary$compute()
@@ -76,6 +84,7 @@ test_that("MarginalSAGE kernel estimator works for regression and classification
     msr("classif.logloss"),
     estimator = "kernel",
     n_coalitions = 100L,
+    early_stopping = FALSE,
     n_samples = 20L
   )
   sage_multi$compute()
@@ -108,6 +117,7 @@ test_that("kernel estimator converges to the exact estimator", {
     resampling = resampling,
     estimator = "kernel",
     n_coalitions = 8192L,
+    early_stopping = FALSE,
     n_samples = 20L
   )
   kernel$compute()
@@ -142,11 +152,89 @@ test_that("kernel estimator converges to the exact estimator", {
     resampling_c,
     estimator = "kernel",
     n_coalitions = 2048L,
+    early_stopping = FALSE,
     n_samples = 20L
   )
   kernel_c$compute()
   cmp_c = merge(exact_c$importance(), kernel_c$importance(), by = "feature")
   expect_lt(max(abs(cmp_c$importance.x - cmp_c$importance.y)), 0.05 * diff(range(cmp_c$importance.x)))
+})
+
+test_that("ConditionalSAGE kernel estimator converges to the exact estimator", {
+  skip_if_not_installed("ranger")
+  skip_if_not_installed("mlr3learners")
+  set.seed(2903)
+  # Ewald: near-duplicate features and an x4 * x5 interaction, so the game is not additive.
+  task = sim_dgp_ewald(300)
+  learner = lrn("regr.ranger", num.trees = 25)
+  resampling = rsmp("holdout")$instantiate(task)
+  sampler = ConditionalGaussianSampler$new(task)
+
+  exact = ConditionalSAGE$new(
+    task,
+    learner,
+    msr("regr.mse"),
+    resampling,
+    sampler = sampler,
+    estimator = "exact",
+    n_samples = 20L
+  )
+  exact$compute()
+  kernel = ConditionalSAGE$new(
+    task,
+    learner,
+    msr("regr.mse"),
+    resampling,
+    sampler = sampler,
+    estimator = "kernel",
+    n_coalitions = 2048L,
+    early_stopping = FALSE,
+    n_samples = 20L
+  )
+  kernel$compute()
+
+  expect_importance_dt(kernel$importance(), features = kernel$features)
+  checkmate::expect_numeric(kernel$convergence()$se, lower = 0, finite = TRUE)
+  cmp = merge(exact$importance(), kernel$importance(), by = "feature")
+  # Both value functions carry fresh sampler noise, so agreement is up to Monte Carlo error.
+  expect_lt(max(abs(cmp$importance.x - cmp$importance.y)), 0.2 * diff(range(cmp$importance.x)))
+})
+
+test_that("ConditionalSAGE kernel estimator works with the default ARF sampler", {
+  skip_if_not_installed("arf")
+  set.seed(4127)
+  task = tgen("2dnormals")$generate(n = 150)
+  sage = ConditionalSAGE$new(
+    task,
+    lrn("classif.rpart", predict_type = "prob"),
+    msr("classif.logloss"),
+    sampler = ConditionalARFSampler$new(task, verbose = FALSE),
+    estimator = "kernel",
+    n_coalitions = 300L,
+    early_stopping = FALSE,
+    n_samples = 10L
+  )
+  sage$compute()
+  expect_importance_dt(sage$importance(), features = sage$features)
+  expect_equal(sage$budget$used, 300)
+})
+
+test_that("ConditionalSAGE kernel estimator works for multiclass classification", {
+  set.seed(5884)
+  task = tsk("iris")
+  sage = ConditionalSAGE$new(
+    task,
+    lrn("classif.rpart", predict_type = "prob"),
+    msr("classif.logloss"),
+    sampler = ConditionalGaussianSampler$new(task),
+    estimator = "kernel",
+    n_coalitions = 200L,
+    early_stopping = FALSE,
+    n_samples = 10L
+  )
+  sage$compute()
+  expect_importance_dt(sage$importance(), features = sage$features)
+  checkmate::expect_numeric(sage$convergence()$se, lower = 0, finite = TRUE)
 })
 
 test_that("kernel estimator plots convergence and reuses its budget across resampling iterations", {
@@ -158,6 +246,7 @@ test_that("kernel estimator plots convergence and reuses its budget across resam
     resampling = rsmp("cv", folds = 2),
     estimator = "kernel",
     n_coalitions = 600L,
+    early_stopping = FALSE,
     n_samples = 10L
   )
   sage$compute()
@@ -181,6 +270,7 @@ test_that("kernel standard errors are calibrated against replicate runs", {
     resampling = resampling,
     estimator = "kernel",
     n_coalitions = 1024L,
+    early_stopping = FALSE,
     n_samples = 20L
   )
   runs = rbindlist(lapply(1:20, function(k) {
@@ -202,9 +292,14 @@ test_that("kernel early stopping stops on the criterion and warns when the budge
   expect_equal(sage$budget$used, 512)
   expect_lt(sage$convergence()$ratio[1], 0.5)
 
-  expect_warning(sage$compute(early_stopping = TRUE, se_threshold = 1e-4), "did not converge")
+  # out of reach: gives up once 2048 draws forecast more than ten times the budget
+  expect_warning(sage$compute(early_stopping = TRUE, se_threshold = 1e-4), "out of reach(.|\n)*would be needed")
   expect_false(sage$converged)
-  expect_equal(sage$budget$used, 4096)
+  expect_equal(sage$budget$used, 2048)
+  # a budget below the give-up point is spent in full
+  sage_small = MarginalSAGE$new(task, lrn("regr.rpart"), estimator = "kernel", n_coalitions = 1024L, n_samples = 10L)
+  expect_warning(sage_small$compute(se_threshold = 1e-4), "did not converge(.|\n)*would be needed")
+  expect_equal(sage_small$budget$used, 1024)
 
   # remaining resampling iterations reuse the budget the first one stopped at
   sage_cv = MarginalSAGE$new(
@@ -223,6 +318,16 @@ test_that("kernel early stopping stops on the criterion and warns when the budge
   expect_equal(nrow(sage_cv$scores()), 2 * length(sage_cv$features))
 })
 
+test_that("kernel estimator stops early by default, the others do not", {
+  task = sim_dgp_independent(n = 60)
+  kernel = MarginalSAGE$new(task, lrn("regr.rpart"), estimator = "kernel")
+  expect_true(kernel$param_set$values$early_stopping)
+  expect_equal(kernel$param_set$values$n_coalitions, 65536L)
+  perm = MarginalSAGE$new(task, lrn("regr.rpart"))
+  expect_false(perm$param_set$values$early_stopping)
+  expect_no_warning(MarginalSAGE$new(task, lrn("regr.rpart"), estimator = "exact"))
+})
+
 test_that("kernel estimator guards its arguments", {
   task = sim_dgp_independent(n = 60)
   learner = lrn("regr.rpart")
@@ -233,9 +338,25 @@ test_that("kernel estimator guards its arguments", {
   expect_error(MarginalSAGE$new(task, learner, msr("regr.rsq"), estimator = "kernel"), "observation-wise loss")
   expect_warning(MarginalSAGE$new(task, learner, estimator = "kernel", min_permutations = 5L), "ignored")
   expect_no_warning(MarginalSAGE$new(task, learner, estimator = "kernel", early_stopping = TRUE, se_threshold = 0.1))
-  expect_error(ConditionalSAGE$new(task, learner, estimator = "kernel"), "should be one of")
+  expect_error(
+    ConditionalSAGE$new(
+      task,
+      learner,
+      estimator = "kernel",
+      n_permutations = 5L,
+      sampler = ConditionalGaussianSampler$new(task)
+    ),
+    "n_coalitions"
+  )
 
-  sage = MarginalSAGE$new(task, learner, estimator = "kernel", n_coalitions = 20L, n_samples = 10L)
+  sage = MarginalSAGE$new(
+    task,
+    learner,
+    estimator = "kernel",
+    n_coalitions = 20L,
+    early_stopping = FALSE,
+    n_samples = 10L
+  )
   expect_warning(sage$compute(check_interval = 2L), "ignored")
   expect_error(suppressWarnings(sage$n_permutations <- 5L), "only valid")
 })

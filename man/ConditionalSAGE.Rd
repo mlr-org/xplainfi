@@ -70,6 +70,7 @@ sage_custom$compute()
   <li><span class="pkg-link" data-pkg="xplainfi" data-topic="SAGE" data-id="convergence"><a href='../../xplainfi/html/SAGE.html#method-SAGE-convergence'><code>SAGE$convergence()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="xplainfi" data-topic="SAGE" data-id="plot_convergence"><a href='../../xplainfi/html/SAGE.html#method-SAGE-plot_convergence'><code>SAGE$plot_convergence()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="xplainfi" data-topic="SAGE" data-id="reset"><a href='../../xplainfi/html/SAGE.html#method-SAGE-reset'><code>SAGE$reset()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="xplainfi" data-topic="SAGE" data-id="value_function"><a href='../../xplainfi/html/SAGE.html#method-SAGE-value_function'><code>SAGE$value_function()</code></a></span></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
@@ -85,13 +86,14 @@ sage_custom$compute()
   measure = NULL,
   resampling = NULL,
   features = NULL,
-  estimator = c("permutation", "exact"),
+  estimator = c("permutation", "kernel", "exact"),
   n_permutations = NULL,
+  n_coalitions = NULL,
   max_features = 12L,
   sampler = NULL,
   batch_size = 5000L,
   n_samples = 100L,
-  early_stopping = FALSE,
+  early_stopping = NULL,
   se_threshold = 0.025,
   min_permutations = 10L,
   check_interval = 1L
@@ -101,8 +103,7 @@ sage_custom$compute()
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{task, learner, measure, resampling, features, estimator, n_permutations, max_features}}{Passed to \link{SAGE}.
-The kernel estimator is not yet available for conditional sampling.}
+      \item{\code{task, learner, measure, resampling, features, estimator, n_permutations, n_coalitions, max_features}}{Passed to \link{SAGE}.}
       \item{\code{sampler}}{(\link{ConditionalSampler}) Optional custom sampler. Defaults to \link{ConditionalARFSampler}.}
       \item{\code{batch_size, n_samples, early_stopping, se_threshold, min_permutations, check_interval}}{Passed to \link{SAGE}.}
     }
