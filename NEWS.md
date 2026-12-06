@@ -32,6 +32,7 @@
 
 ## Bug fixes
 
+- `ConditionalSAGE` standard errors now include the sampling error of the empty-coalition loss, which every permutation or coalition draw of a run shares. It is evaluated twice with independent conditional samples, and their disagreement enters the standard errors of the permutation and kernel estimators. Previously, the standard errors understated the run-to-run variability at large budgets (down to about half of it with `n_samples = 20`). `MarginalSAGE` is unaffected, since its empty coalition is fixed by the reference data.
 - `FeatureImportanceMethod$importance(standardize = TRUE)` no longer permanently modifies the stored scores of SAGE methods by reference; repeated calls previously compounded the standardization.
 - `PFI`, `CFI`, and `RFI` no longer report integer positions instead of feature (or group) names in the `feature` column of `$scores()`, `$importance()`, and `$obs_loss()` when a non-sequential `future::plan()` is active. Scores and their order were unaffected, only the labels were lost.
 - `PFI`, `CFI`, and `RFI` no longer relay package startup messages from worker processes on every `$compute()` when a parallel backend is active.

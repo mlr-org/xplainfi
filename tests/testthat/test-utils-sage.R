@@ -209,14 +209,14 @@ test_that("sage_growing_coalitions builds row-major growing prefixes", {
   expect_identical(co[[4]], c("b", "a"))
 })
 
-test_that("sage_marginal_contributions accumulates closed-form, offset-aware", {
+test_that("sage_marginal_contributions accumulates closed-form", {
   feats = c("a", "b")
   perms = list(c("a", "b"), c("b", "a"))
   baseline = 10
-  # losses laid out row-major over (perm, step), no offset:
+  # losses laid out row-major over (perm, step):
   # perm1: {a}=8, {a,b}=5 ; perm2: {b}=9, {b,a}=4
   losses = c(8, 5, 9, 4)
-  r = sage_marginal_contributions(perms, losses, baseline, feats, offset = 0L)
+  r = sage_marginal_contributions(perms, losses, baseline, feats)
   # perm1: a: 10-8=2 ; b: 8-5=3
   # perm2: b: 10-9=1 ; a: 9-4=5
   expect_equal(r$sv[["a"]], 2 + 5)
@@ -224,12 +224,6 @@ test_that("sage_marginal_contributions accumulates closed-form, offset-aware", {
   expect_equal(r$sv_sq[["a"]], 2^2 + 5^2)
   expect_equal(r$sv_sq[["b"]], 3^2 + 1^2)
   expect_setequal(names(r$sv), feats)
-
-  # offset = 1L: an extra leading slot (e.g. empty coalition) shifts indices by 1
-  losses_off = c(99, 8, 5, 9, 4)
-  r2 = sage_marginal_contributions(perms, losses_off, baseline, feats, offset = 1L)
-  expect_equal(r2$sv, r$sv)
-  expect_equal(r2$sv_sq, r$sv_sq)
 })
 
 test_that("sage_convergence_ratio normalizes by spread and is NA without SEs", {

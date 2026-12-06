@@ -282,6 +282,21 @@ test_that("kernel standard errors are calibrated against replicate runs", {
   checkmate::expect_numeric(calib$ratio, lower = 0.6, upper = 1.5)
 })
 
+test_that("the empty-coalition loss reports its own sampling variance", {
+  set.seed(4471)
+  task = sim_dgp_independent(n = 100)
+  learner = lrn("regr.rpart")$train(task)
+  test_dt = task$data()
+  csage = ConditionalSAGE$new(task, learner, sampler = ConditionalGaussianSampler$new(task), n_samples = 2L)
+  null_loss = csage$.__enclos_env__$private$.null_loss
+  reps = rbindlist(lapply(1:200, function(k) null_loss(learner, test_dt)))
+  expect_gt(var(reps$loss), 0)
+  checkmate::expect_number(mean(reps$var) / var(reps$loss), lower = 0.7, upper = 1.4)
+
+  msage = MarginalSAGE$new(task, learner, n_samples = 20L)
+  expect_identical(msage$.__enclos_env__$private$.null_loss(learner, test_dt)$var, 0)
+})
+
 test_that("kernel early stopping stops on the criterion and warns when the budget is exhausted", {
   set.seed(2718)
   task = sim_dgp_independent(n = 120)

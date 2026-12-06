@@ -646,6 +646,9 @@ SAGE = R6Class(
     .n_test = NULL,
     # v(S) per resampling iteration, recorded by the exact estimator; see $value_function().
     .value_function = NULL,
+    # Whether the empty coalition's loss is random (conditional sampling) rather than fixed
+    # by the reference data.
+    .random_null = FALSE,
 
     # This function computes the SAGE values for a single resampling iteration.
     # It iterates through permutations of features, evaluates coalitions, and calculates marginal contributions.
@@ -677,7 +680,12 @@ SAGE = R6Class(
       convergence_history = list() # Stores SAGE values at each checkpoint for convergence tracking
       n_completed = 0 # Number of permutations processed so far
       converged = FALSE # Flag to indicate if convergence has been detected
-      baseline_loss = NULL # Loss of the empty coalition (model with no features / all features marginalized)
+
+      # Loss of the empty coalition, the anchor of every permutation's first contribution.
+      null = private$.null_loss(learner, test_dt, batch_size)
+      baseline_loss = null$loss
+      # The anchor's error enters feature j's estimate once per permutation that puts j first.
+      n_first = setNames(numeric(length(self$features)), self$features)
 
       # Calculate total checkpoints for progress tracking.
       # A checkpoint is a group of 'check_interval' permutations.
@@ -703,18 +711,9 @@ SAGE = R6Class(
         # Get the actual permutation sequences for this checkpoint from the pre-generated list.
         checkpoint_permutations = all_permutations[checkpoint_perms]
 
-        # Build this checkpoint's growing-prefix coalitions. The
-        # empty coalition is prepended only in the first checkpoint;
-        # its loss is the baseline anchor for marginal contributions.
-        # Same single-batch call/order as before, so the RNG-bearing
-        # marginal sampling inside .evaluate_coalitions_batch is
-        # byte-identical to the pre-refactor scheme.
         checkpoint_coalitions = sage_growing_coalitions(checkpoint_permutations)
-        offset = 0L
-        if (n_completed == 0) {
-          checkpoint_coalitions = c(list(character(0)), checkpoint_coalitions)
-          offset = 1L
-        }
+        firsts = vapply(checkpoint_permutations, `[`, character(1), 1L)
+        n_first[firsts] = n_first[firsts] + 1
 
         # Progress: one tick per checkpoint (unchanged cadence).
         current_checkpoint = current_checkpoint + 1
@@ -733,24 +732,13 @@ SAGE = R6Class(
           cli::cli_progress_update(inc = 1)
         }
 
-        # Store the baseline loss (loss of the empty coalition) from the first checkpoint.
-        # This is the model's performance when no features are available.
-        if (n_completed == 0) {
-          baseline_loss = checkpoint_losses[1] # The first element is always the empty coalition's loss
-        }
-
-        # Closed-form accumulation over the growing-prefix losses.
-        # Every permutation is a full feature permutation, so each
-        # coalition's loss index is computed directly; `offset` skips
-        # the leading empty-coalition slot present in the first
-        # checkpoint. Replaces the former O(n^2) which(sapply())
-        # coalition-map lookup.
+        # Closed-form accumulation over the growing-prefix losses: every permutation is a
+        # full feature permutation, so each coalition's loss index is computed directly.
         acc = sage_marginal_contributions(
           checkpoint_permutations,
           checkpoint_losses,
           baseline_loss,
-          self$features,
-          offset = offset
+          self$features
         )
         # Name-aligned add (defensive: positional add is only valid if
         # orders match; reindex by name to be safe).
@@ -770,7 +758,8 @@ SAGE = R6Class(
           current_variance = (sage_values_sq - n_completed * current_avg^2) / (n_completed - 1L)
           # Ensure variance is non-negative (numerical precision issues)
           current_variance[current_variance < 0] = 0
-          current_se = sqrt(current_variance / n_completed)
+          # Plus the anchor's own sampling error, which the permutations share.
+          current_se = sqrt(current_variance / n_completed + (n_first[names(current_avg)] / n_completed)^2 * null$var)
         } else {
           current_se = rep(NA_real_, length(current_avg))
           names(current_se) = names(current_avg)
@@ -875,9 +864,9 @@ SAGE = R6Class(
       n_samples = self$param_set$values$n_samples
 
       # Anchors on the whole test set: V(empty) = 0 and V(full) = total = null - loss(full).
-      anchor_losses = private$.evaluate_coalitions_batch(learner, test_dt, list(character(0), features), batch_size)
-      null_loss = anchor_losses[1L]
-      total = null_loss - anchor_losses[2L]
+      null = private$.null_loss(learner, test_dt, batch_size)
+      null_loss = null$loss
+      total = null_loss - private$.evaluate_coalitions_batch(learner, test_dt, list(features), batch_size)
 
       history_row = function(n_done, phi, se = NA_real_) {
         data.table(
@@ -948,7 +937,9 @@ SAGE = R6Class(
         phi = sage_kernel_solve_constrained(A_inv, b_mean, total)
         se = if (n_done > 1L) {
           cov_b = b_M2 / (n_done - 1)
-          sqrt(pmax(diag(C %*% cov_b %*% t(C)), 0) / n_done)
+          # The null loss enters every V and the total, which by efficiency shifts each
+          # phi_j by its error / m, independently of the draws.
+          sqrt(pmax(diag(C %*% cov_b %*% t(C)), 0) / n_done + null$var / m^2)
         } else {
           rep(NA_real_, m)
         }
@@ -1092,6 +1083,53 @@ SAGE = R6Class(
 
     # Template method: Defines the complete prediction and aggregation pipeline
     # Subclasses only need to implement .expand_coalitions_data()
+    # Loss of the empty coalition and the sampling variance of that estimate. Under a
+    # stochastic value function (conditional sampling) it is itself a Monte Carlo estimate
+    # shared by every draw of a run, so its noise never shows in the per-draw SEs. Two
+    # independent evaluations give the loss (their mean) and an estimate of that variance.
+    .null_loss = function(learner, test_dt, batch_size = NULL) {
+      if (!private$.random_null) {
+        return(list(
+          loss = private$.evaluate_coalitions_batch(learner, test_dt, list(character(0)), batch_size),
+          var = 0
+        ))
+      }
+      .coalition_id = .test_instance_id = NULL # data.table NSE NOTE tax
+      n_test = nrow(test_dt)
+      combined_data = private$.expand_coalitions_data(test_dt, list(character(0), character(0)))
+      predictions = sage_batch_predict(learner, combined_data, self$task, batch_size, self$task$task_type)
+      avg_preds = sage_aggregate_predictions(combined_data, predictions, self$task$task_type, self$task$class_names)
+      setkey(avg_preds, .coalition_id, .test_instance_id)
+      truth = test_dt[[self$task$target_names]]
+      preds = lapply(1:2, function(r) {
+        block = avg_preds[list(r)]
+        if (self$task$task_type == "classif") {
+          PredictionClassif$new(
+            row_ids = seq_len(n_test),
+            truth = truth,
+            prob = as.matrix(block[, .SD, .SDcols = self$task$class_names])
+          )
+        } else {
+          PredictionRegr$new(row_ids = seq_len(n_test), truth = truth, response = block$avg_pred)
+        }
+      })
+      # Same sign convention as `.evaluate_coalitions_batch`.
+      sign = if (isFALSE(self$measure$minimize)) -1 else 1
+      scores = sign * vapply(preds, function(p) p$score(self$measure), numeric(1))
+      obs = if (has_obs_loss(self$measure)) {
+        lapply(preds, function(p) sign * p$obs_loss(self$measure)[[self$measure$id]])
+      }
+      # When the score is the mean of the observation-wise losses, their paired differences
+      # estimate the variance with n_test degrees of freedom; otherwise (e.g. RMSE, AUC) only
+      # the two scores themselves are available, with one.
+      var = if (!is.null(obs) && isTRUE(all.equal(vapply(obs, mean, numeric(1)), scores))) {
+        mean((obs[[1L]] - obs[[2L]])^2 / 2) / (2 * n_test)
+      } else {
+        diff(scores)^2 / 4
+      }
+      list(loss = mean(scores), var = var)
+    },
+
     .evaluate_coalitions_batch = function(learner, test_dt, all_coalitions, batch_size = NULL) {
       n_test = nrow(test_dt)
 

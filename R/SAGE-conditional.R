@@ -105,6 +105,8 @@ ConditionalSAGE = R6Class(
   ),
 
   private = list(
+    .random_null = TRUE,
+
     # Conditional-specific data expansion: Sample from conditional distribution
     # For each coalition, sample marginalized features conditioned on coalition features
     # Uses n_samples to create multiple samples per test instance for averaging

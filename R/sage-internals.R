@@ -142,22 +142,20 @@ sage_growing_coalitions = function(perm_sublist) {
 #' Accumulate SAGE marginal contributions from a loss vector
 #'
 #' Given growing-prefix losses laid out row-major over
-#' `(permutation, step)` (optionally preceded by `offset` leading
-#' slots, e.g. an empty-coalition entry), accumulate per-feature SAGE
+#' `(permutation, step)`, accumulate per-feature SAGE
 #' value sums and squared sums. Every permutation is a full feature
 #' permutation, so the loss index is closed-form: no search/map.
 #' Pure; order-independent across permutations.
 #'
 #' @param perm_sublist (`list`) Feature-name permutations.
-#' @param losses (`numeric`) Losses for `offset` leading slots then the
-#'   row-major growing-prefix coalitions of `perm_sublist`.
+#' @param losses (`numeric`) Losses of the row-major growing-prefix
+#'   coalitions of `perm_sublist`.
 #' @param baseline (`numeric(1)`) Empty-coalition loss anchor.
 #' @param feature_names (`character`) Names for the output vectors.
-#' @param offset (`integer(1)`: `0L`) Leading loss slots to skip.
 #' @return `list(sv, sv_sq)` named numeric vectors over `feature_names`.
 #' @keywords internal
 #' @noRd
-sage_marginal_contributions = function(perm_sublist, losses, baseline, feature_names, offset = 0L) {
+sage_marginal_contributions = function(perm_sublist, losses, baseline, feature_names) {
   sv = numeric(length(feature_names))
   sv_sq = numeric(length(feature_names))
   names(sv) = feature_names
@@ -169,7 +167,7 @@ sage_marginal_contributions = function(perm_sublist, losses, baseline, feature_n
     prev_loss = baseline
     for (j in seq_len(p)) {
       feature = perm[j]
-      current_loss = losses[offset + (i - 1L) * p + j]
+      current_loss = losses[(i - 1L) * p + j]
       contribution = prev_loss - current_loss
       sv[feature] = sv[feature] + contribution
       sv_sq[feature] = sv_sq[feature] + contribution^2
