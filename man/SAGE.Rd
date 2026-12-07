@@ -204,8 +204,7 @@ If unset, defaults to \code{10L}.}
 Each draw evaluates a coalition and its complement on one test observation, so the cost is
 \code{2 + 2 * n_coalitions} evaluated coalitions.
 If unset, defaults to \code{65536L} (\code{2^16}), an upper bound under the default early stopping:
-games that converge need far fewer draws (about \code{1e4} to \code{1e5} in our calibration), and
-runs whose forecast exceeds it more than tenfold give up early (see \code{early_stopping}).
+games that converge need far fewer draws (about \code{1e4} to \code{1e5} in our calibration).
 Check whether the budget suffices with \verb{$convergence()} or \verb{$plot_convergence()}, or let
 \code{early_stopping} decide.}
       \item{\code{max_features}}{(\code{integer(1)}: \code{12L}) Cap on the number of features for \code{estimator = "exact"},
@@ -226,9 +225,10 @@ otherwise.
 Applies to the permutation and kernel estimators; setting it for \code{estimator = "exact"} is a warning.
 The budget then acts as an upper bound: if the criterion is not met within it, the values are
 returned with a warning and \verb{$budget} reports \code{converged = FALSE}.
-The kernel estimator also stops early when, after \code{2048} draws, the budget the criterion needs
-(forecast from the \code{1 / sqrt(n)} decay of the SEs) exceeds \code{n_coalitions} more than tenfold,
-since spending the rest would not reach it; set \code{early_stopping = FALSE} to always spend the full budget.}
+For \link{ConditionalSAGE}, the standard errors include the sampling error of the empty coalition's loss,
+which all draws of a run share and which does not shrink with the budget.
+A threshold below it cannot be met at any budget, only with a larger \code{n_samples}, and the warning
+says so.}
       \item{\code{se_threshold}}{(\code{numeric(1)}: \code{0.025}) Convergence threshold for relative standard error.
 Convergence is detected when the maximum relative SE across all features falls below this threshold.
 Relative SE is calculated as SE divided by the range of importance values (max - min),

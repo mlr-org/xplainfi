@@ -116,8 +116,7 @@ SAGE = R6Class(
     #'   Each draw evaluates a coalition and its complement on one test observation, so the cost is
     #'   `2 + 2 * n_coalitions` evaluated coalitions.
     #'   If unset, defaults to `65536L` (`2^16`), an upper bound under the default early stopping:
-    #'   games that converge need far fewer draws (about `1e4` to `1e5` in our calibration), and
-    #'   runs whose forecast exceeds it more than tenfold give up early (see `early_stopping`).
+    #'   games that converge need far fewer draws (about `1e4` to `1e5` in our calibration).
     #'   Check whether the budget suffices with `$convergence()` or `$plot_convergence()`, or let
     #'   `early_stopping` decide.
     #' @param max_features (`integer(1)`: `12L`) Cap on the number of features for `estimator = "exact"`,
@@ -138,9 +137,10 @@ SAGE = R6Class(
     #'   Applies to the permutation and kernel estimators; setting it for `estimator = "exact"` is a warning.
     #'   The budget then acts as an upper bound: if the criterion is not met within it, the values are
     #'   returned with a warning and `$budget` reports `converged = FALSE`.
-    #'   The kernel estimator also stops early when, after `2048` draws, the budget the criterion needs
-    #'   (forecast from the `1 / sqrt(n)` decay of the SEs) exceeds `n_coalitions` more than tenfold,
-    #'   since spending the rest would not reach it; set `early_stopping = FALSE` to always spend the full budget.
+    #'   For [ConditionalSAGE], the standard errors include the sampling error of the empty coalition's loss,
+    #'   which all draws of a run share and which does not shrink with the budget.
+    #'   A threshold below it cannot be met at any budget, only with a larger `n_samples`, and the warning
+    #'   says so.
     #' @param se_threshold (`numeric(1)`: `0.025`) Convergence threshold for relative standard error.
     #'   Convergence is detected when the maximum relative SE across all features falls below this threshold.
     #'   Relative SE is calculated as SE divided by the range of importance values (max - min),
@@ -818,10 +818,12 @@ SAGE = R6Class(
       if (early_stopping && !converged) {
         sage_warn_not_converged(
           n_completed,
-          sage_convergence_ratio(current_avg, current_se),
+          current_avg,
+          current_se,
           se_threshold,
           unit = "permutations",
-          arg = "n_permutations"
+          arg = "n_permutations",
+          floor = (n_first[names(current_avg)] / n_completed)^2 * null$var
         )
       }
 
@@ -905,12 +907,11 @@ SAGE = R6Class(
       b_M2 = matrix(0, m, m)
       n_done = 0L
       converged = FALSE
-      gave_up = FALSE
       history = list()
       if (xplain_opt("progress")) {
         cli::cli_progress_bar("Computing SAGE values", total = ceiling(n_coalitions / chunk))
       }
-      while (n_done < n_coalitions && !converged && !gave_up) {
+      while (n_done < n_coalitions && !converged) {
         n_chunk = min(chunk, n_coalitions - n_done)
         zs = matrix(0L, nrow = n_chunk, ncol = m)
         for (i in seq_len(n_chunk)) {
@@ -958,14 +959,6 @@ SAGE = R6Class(
               "i" = "Saved {.val {n_coalitions - n_done}} coalition draws"
             ))
           }
-          # Far out of reach: the rest of the budget would not meet the criterion. The SE
-          # of 2048 draws pins the forecast within a small factor, hence the tenfold margin.
-          n_needed = sage_forecast_budget(n_done, ratio, se_threshold)
-          gave_up = !converged &&
-            n_done >= 4L * chunk &&
-            n_done < n_coalitions &&
-            !is.na(n_needed) &&
-            n_needed > 10 * n_coalitions
         }
       }
       if (xplain_opt("progress")) {
@@ -974,11 +967,12 @@ SAGE = R6Class(
       if (early_stopping && !converged) {
         sage_warn_not_converged(
           n_done,
-          sage_convergence_ratio(phi, se),
+          phi,
+          se,
           se_threshold,
           unit = "coalition draws",
           arg = "n_coalitions",
-          gave_up = gave_up
+          floor = null$var / m^2
         )
       }
 

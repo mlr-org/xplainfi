@@ -232,3 +232,27 @@ test_that("sage_convergence_ratio normalizes by spread and is NA without SEs", {
   expect_equal(sage_convergence_ratio(c(1, 1), c(0.3, 0.1)), 0.3)
   expect_identical(sage_convergence_ratio(c(0, 1), c(NA_real_, 0.1)), NA_real_)
 })
+
+test_that("sage_forecast_budget separates the shrinking SE from its floor", {
+  importance = c(0, 1, 2)
+  se = c(0.02, 0.04, 0.03)
+  # no floor: the 1 / sqrt(n) rule on the ratio, 0.02 -> 0.01
+  expect_equal(sage_forecast_budget(1000, importance, se, 0.01), 4000)
+  # a floor below the target only slows the decay
+  expect_gt(sage_forecast_budget(1000, importance, se, 0.01, floor = 0.01^2), 4000)
+  # a floor at or above the target (0.02^2 here) is never overcome
+  expect_identical(sage_forecast_budget(1000, importance, se, 0.01, floor = 0.02^2), Inf)
+})
+
+test_that("sage_warn_not_converged points to n_samples when the floor misses the threshold", {
+  importance = c(0, 1, 2)
+  se = c(0.02, 0.04, 0.03)
+  expect_warning(
+    sage_warn_not_converged(1000, importance, se, 0.01, "permutations", "n_permutations"),
+    "would be needed(.|\n)*n_permutations"
+  )
+  expect_warning(
+    sage_warn_not_converged(1000, importance, se, 0.01, "permutations", "n_permutations", floor = 0.03^2),
+    "empty coalition(.|\n)*n_samples"
+  )
+})

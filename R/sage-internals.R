@@ -279,35 +279,41 @@ sage_convergence_ratio = function(importance, se) {
   if (is.finite(ratio)) ratio else NA_real_
 }
 
-# Budget exhausted under early stopping. The SEs shrink as 1 / sqrt(budget), so the ratio
-# reached forecasts the budget the threshold needs (as the reference `sage` package does for
-# its progress bar); a far-off forecast tells the user to relax the threshold rather than
-# keep raising the budget.
-sage_forecast_budget = function(n_used, ratio, se_threshold) {
-  if (is.na(ratio)) {
-    return(NA_real_)
+# Budget the threshold needs. The sampling part of each SE shrinks as 1 / sqrt(budget), as
+# the reference `sage` package assumes for its progress bar; `floor` is the variance that
+# does not (the empty-coalition loss's own error). Inf when the floor alone misses the
+# threshold.
+sage_forecast_budget = function(n_used, importance, se, se_threshold, floor = 0) {
+  ratio = sage_convergence_ratio(importance, se)
+  if (is.na(ratio) || ratio == 0) {
+    return(if (is.na(ratio)) NA_real_ else n_used)
   }
-  ceiling(n_used * (ratio / se_threshold)^2)
+  target = (se_threshold * max(se) / ratio)^2
+  floor = rep_len(floor, length(se))
+  if (any(floor >= target)) {
+    return(Inf)
+  }
+  ceiling(max(n_used * pmax(se^2 - floor, 0) / (target - floor)))
 }
 
-sage_warn_not_converged = function(n_used, ratio, se_threshold, unit, arg, gave_up = FALSE) {
-  msg = if (gave_up) {
-    c("SAGE stopped after {.val {n_used}} {unit}: the convergence criterion is out of reach within {.arg {arg}}.")
-  } else {
-    c("SAGE did not converge within {.val {n_used}} {unit}.")
-  }
+sage_warn_not_converged = function(n_used, importance, se, se_threshold, unit, arg, floor = 0) {
+  msg = "SAGE did not converge within {.val {n_used}} {unit}."
+  hint = "Raise {.arg {arg}} to allow more sampling, or relax {.arg se_threshold}."
+  ratio = sage_convergence_ratio(importance, se)
   if (!is.na(ratio)) {
-    n_needed = sage_forecast_budget(n_used, ratio, se_threshold)
-    msg = c(
-      msg,
-      "i" = "Convergence ratio reached: {.val {signif(ratio, 3)}} (threshold: {.val {se_threshold}}).",
-      "i" = "At the observed rate, about {.val {n_needed}} {unit} would be needed."
-    )
-  }
-  hint = if (gave_up) {
-    "Raise {.arg {arg}} or relax {.arg se_threshold}, or set {.code early_stopping = FALSE} to spend the full budget."
-  } else {
-    "Raise {.arg {arg}} to allow more sampling, or relax {.arg se_threshold}."
+    msg = c(msg, "i" = "Convergence ratio reached: {.val {signif(ratio, 3)}} (threshold: {.val {se_threshold}}).")
+    n_needed = sage_forecast_budget(n_used, importance, se, se_threshold, floor)
+    if (is.infinite(n_needed)) {
+      floor_ratio = sqrt(max(floor)) * ratio / max(se)
+      msg = c(
+        msg,
+        "i" = "The sampling error of the empty coalition's loss, shared by all {unit}, alone gives a ratio of
+               {.val {signif(floor_ratio, 3)}}, so no budget reaches the threshold."
+      )
+      hint = "Raise {.arg n_samples} to reduce that error, or relax {.arg se_threshold}."
+    } else {
+      msg = c(msg, "i" = "At the observed rate, about {.val {n_needed}} {unit} would be needed.")
+    }
   }
   cli::cli_warn(c(msg, "i" = hint))
 }

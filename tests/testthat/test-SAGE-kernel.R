@@ -307,14 +307,10 @@ test_that("kernel early stopping stops on the criterion and warns when the budge
   expect_equal(sage$budget$used, 512)
   expect_lt(sage$convergence()$ratio[1], 0.5)
 
-  # out of reach: gives up once 2048 draws forecast more than ten times the budget
-  expect_warning(sage$compute(early_stopping = TRUE, se_threshold = 1e-4), "out of reach(.|\n)*would be needed")
+  # out of reach: the full budget is spent, with a forecast of what the threshold needs
+  expect_warning(sage$compute(early_stopping = TRUE, se_threshold = 1e-4), "did not converge(.|\n)*would be needed")
   expect_false(sage$converged)
-  expect_equal(sage$budget$used, 2048)
-  # a budget below the give-up point is spent in full
-  sage_small = MarginalSAGE$new(task, lrn("regr.rpart"), estimator = "kernel", n_coalitions = 1024L, n_samples = 10L)
-  expect_warning(sage_small$compute(se_threshold = 1e-4), "did not converge(.|\n)*would be needed")
-  expect_equal(sage_small$budget$used, 1024)
+  expect_equal(sage$budget$used, 4096)
 
   # remaining resampling iterations reuse the budget the first one stopped at
   sage_cv = MarginalSAGE$new(
