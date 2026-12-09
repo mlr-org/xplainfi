@@ -105,7 +105,8 @@ test_that("ConditionalARFSampler param_set structure", {
 
   # Check parameter types and defaults
   expect_equal(sampler$param_set$params[id == "finite_bounds"]$cls, "ParamFct")
-  expect_equal(sampler$param_set$params[id == "finite_bounds"]$default[[1]], "no")
+  expect_equal(sampler$param_set$params[id == "finite_bounds"]$default[[1]], "local")
+  expect_null(sampler$psi_unbounded)
   expect_true(sampler$param_set$params[id == "round"]$default[[1]])
   expect_equal(sampler$param_set$params[id == "stepsize"]$default[[1]], 0)
   expect_false(sampler$param_set$params[id == "verbose"]$default[[1]])
@@ -221,4 +222,23 @@ test_that("ConditionalARFSampler calls arf::forge with n_synth > 1, not duplicat
   expect_length(forge_calls, 1L)
   expect_equal(forge_calls[[1L]]$n_synth, 5L)
   expect_equal(forge_calls[[1L]]$nrow_evidence, 10L)
+})
+
+test_that("ConditionalARFSampler draws out-of-range evidence conditionally, not marginally", {
+  skip_if_not_installed("arf")
+  set.seed(4471)
+  x1 = rnorm(400)
+  task = as_task_regr(data.table(x1 = x1, x2 = x1 + rnorm(400, sd = 0.3), y = rnorm(400)), target = "y")
+  sampler = ConditionalARFSampler$new(task, verbose = FALSE)
+  expect_equal(sampler$param_set$values$finite_bounds, "local")
+  checkmate::expect_list(sampler$psi_unbounded)
+
+  newdata = data.table(x1 = 0, x2 = c(-6, 0, 6), y = 0)
+  out = sampler$sample_newdata("x1", newdata = newdata, conditioning_set = "x2", samples_per_row = 30L)
+  expect_identical(nrow(out), 90L)
+  expect_false(anyNA(out$x1))
+  # Draw-major output: evidence row i occupies every third row starting at i.
+  means = vapply(1:3, function(i) mean(out$x1[seq(i, 90L, by = 3L)]), numeric(1))
+  expect_lt(means[1], -1)
+  expect_gt(means[3], 1)
 })
