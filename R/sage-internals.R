@@ -244,24 +244,47 @@ sage_assert_exact_budget = function(m, max_features) {
   invisible(NULL)
 }
 
-# Point out a sampling budget that costs at least as much as enumeration. Skipped under
-# early stopping (the budget is then an upper bound) and for very small or very large
-# feature sets, where the comparison is moot.
-sage_inform_budget_vs_exact = function(m, n_permutations, early_stopping = FALSE) {
-  if (!xplain_opt("verbose") || early_stopping || m < 3L || m > 30L) {
+# Point out a sampling budget that costs at least as much as enumeration. Cost is counted in
+# (observation, coalition) pairs, which is what the estimators predict on (n_samples rows
+# each): exact pays 2^m * n_test, the kernel estimator two pairs per draw. Under early stopping
+# the budget is only a cap, but exact enumeration within the cap still removes coalition
+# sampling error at a cost the user already accepted. Skipped above the default exact cap.
+sage_inform_budget_vs_exact = function(
+  estimator,
+  m,
+  budget,
+  n_test,
+  early_stopping = FALSE,
+  conditional = FALSE
+) {
+  if (!xplain_opt("verbose") || estimator == "exact" || m < 3L || m > 12L) {
     return(invisible(NULL))
   }
-  n_exact = 2^m
-  evals = sage_n_evals("permutation", m, n_permutations)
-  if (evals >= n_exact) {
-    cli::cli_inform(c(
-      "i" = "The permutation estimator will evaluate {evals} coalitions,
-             at least as many as enumerating all {n_exact} (2^{m}) coalitions.",
-      "i" = "{.code estimator = \"exact\"} computes SAGE values without coalition-sampling
-             error at the same or lower cost (for {.cls ConditionalSAGE}, oversampling can
-             still be deliberate; see the {.arg estimator} docs)."
-    ))
+  pairs = sage_n_rows(estimator, m, budget, n_test, n_samples = 1)
+  pairs_exact = sage_n_rows("exact", m, NULL, n_test, n_samples = 1)
+  if (pairs < pairs_exact) {
+    return(invisible(NULL))
   }
+  msg = if (early_stopping) {
+    c(
+      "i" = "The {estimator} estimator may stop early, but its budget allows {pairs} (observation, coalition)
+             evaluations, at least the {pairs_exact} needed to enumerate all 2^{m} coalitions on {n_test} test
+             observations.",
+      "i" = "{.code estimator = \"exact\"} computes SAGE values without coalition-sampling error at no more
+             than the cost of this budget."
+    )
+  } else {
+    c(
+      "i" = "The {estimator} estimator will make {pairs} (observation, coalition) evaluations, at least the
+             {pairs_exact} needed to enumerate all 2^{m} coalitions on {n_test} test observations.",
+      "i" = "{.code estimator = \"exact\"} computes SAGE values without coalition-sampling error at the same
+             or lower cost."
+    )
+  }
+  if (conditional) {
+    msg = c(msg, "i" = "Exact values keep the sampler's Monte Carlo error, which raising {.arg n_samples} reduces.")
+  }
+  cli::cli_inform(msg)
   invisible(NULL)
 }
 

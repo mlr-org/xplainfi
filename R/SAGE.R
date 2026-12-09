@@ -39,6 +39,11 @@
 #' `estimator = "exact"` enumerates all `2^n_features` coalitions and computes the Shapley values in closed
 #' form, so it has no coalition-sampling error and serves as a ground-truth reference for the sampling
 #' estimators on small feature sets (capped by `max_features`).
+#' It is also often the cheapest choice there: it evaluates `2^n_features * n_test` (observation, coalition)
+#' pairs, while the kernel estimator evaluates two per draw and typically needs `1e4` to `1e5` draws to
+#' converge, so with few features or a small test set enumeration costs no more and removes the
+#' coalition-sampling error.
+#' `$compute()` points this out in a message when the sampling budget is at least the cost of enumeration.
 #' "Exact" refers to coalition sampling only: the marginalization error controlled by `n_samples` remains,
 #' and for [ConditionalSAGE] the value function itself is a Monte Carlo estimate of the sampler.
 #'
@@ -356,12 +361,6 @@ SAGE = R6Class(
       )
       check_interval = resolve_param(check_interval, self$param_set$values$check_interval, 1L)
 
-      # With early stopping the budget is an upper bound, so pointing at exact enumeration
-      # only makes sense for a budget that is actually planned to be exhausted.
-      if (estimator == "permutation") {
-        sage_inform_budget_vs_exact(m, self$param_set$values$n_permutations, early_stopping)
-      }
-
       # Initial resampling to get trained learners
       rr = assemble_rr(
         task = self$task,
@@ -410,6 +409,18 @@ SAGE = R6Class(
       # Compute SAGE values for convergence tracking (first iteration)
       test_dt_first = self$task$data(rows = rr$resampling$test_set(iter_for_convergence))
       private$.n_test = nrow(test_dt_first)
+      sage_inform_budget_vs_exact(
+        estimator,
+        m,
+        budget = if (estimator == "kernel") {
+          self$param_set$values$n_coalitions
+        } else {
+          self$param_set$values$n_permutations
+        },
+        n_test = private$.n_test,
+        early_stopping = early_stopping,
+        conditional = inherits(self, "ConditionalSAGE")
+      )
       first_result = score_iter(
         learner = rr$learners[[iter_for_convergence]],
         test_dt = test_dt_first,

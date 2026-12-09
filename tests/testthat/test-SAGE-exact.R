@@ -211,4 +211,16 @@ test_that("permutation budget at or above exact cost is pointed out", {
   old = xplain_opt(verbose = TRUE)
   withr::defer(xplain_opt(verbose = old$verbose))
   expect_message(sage$compute(), "estimator = \"exact\"")
+
+  sage = MarginalSAGE$new(task, lrn("regr.rpart"), n_permutations = 3L, n_samples = 10L)
+  expect_no_message(sage$compute(), message = "estimator = \"exact\"")
+})
+
+test_that("kernel budget cap at or above exact cost is pointed out", {
+  set.seed(5113)
+  task = sim_dgp_independent(n = 60) # 20 test rows: 2^5 * 20 = 640 <= 2 * 20 + 2 * 512 pairs
+  sage = MarginalSAGE$new(task, lrn("regr.rpart"), estimator = "kernel", n_coalitions = 512L, n_samples = 10L)
+  old = xplain_opt(verbose = TRUE)
+  withr::defer(xplain_opt(verbose = old$verbose))
+  expect_message(suppressWarnings(sage$compute()), "may stop early(.|\n)*estimator = \"exact\"")
 })

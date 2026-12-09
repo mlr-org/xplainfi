@@ -43,6 +43,11 @@ sampled coalitions (see below).
 \code{estimator = "exact"} enumerates all \code{2^n_features} coalitions and computes the Shapley values in closed
 form, so it has no coalition-sampling error and serves as a ground-truth reference for the sampling
 estimators on small feature sets (capped by \code{max_features}).
+It is also often the cheapest choice there: it evaluates \code{2^n_features * n_test} (observation, coalition)
+pairs, while the kernel estimator evaluates two per draw and typically needs \code{1e4} to \code{1e5} draws to
+converge, so with few features or a small test set enumeration costs no more and removes the
+coalition-sampling error.
+\verb{$compute()} points this out in a message when the sampling budget is at least the cost of enumeration.
 "Exact" refers to coalition sampling only: the marginalization error controlled by \code{n_samples} remains,
 and for \link{ConditionalSAGE} the value function itself is a Monte Carlo estimate of the sampler.
 
