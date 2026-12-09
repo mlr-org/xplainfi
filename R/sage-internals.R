@@ -142,22 +142,20 @@ sage_growing_coalitions = function(perm_sublist) {
 #' Accumulate SAGE marginal contributions from a loss vector
 #'
 #' Given growing-prefix losses laid out row-major over
-#' `(permutation, step)` (optionally preceded by `offset` leading
-#' slots, e.g. an empty-coalition entry), accumulate per-feature SAGE
+#' `(permutation, step)`, accumulate per-feature SAGE
 #' value sums and squared sums. Every permutation is a full feature
 #' permutation, so the loss index is closed-form: no search/map.
 #' Pure; order-independent across permutations.
 #'
 #' @param perm_sublist (`list`) Feature-name permutations.
-#' @param losses (`numeric`) Losses for `offset` leading slots then the
-#'   row-major growing-prefix coalitions of `perm_sublist`.
+#' @param losses (`numeric`) Losses of the row-major growing-prefix
+#'   coalitions of `perm_sublist`.
 #' @param baseline (`numeric(1)`) Empty-coalition loss anchor.
 #' @param feature_names (`character`) Names for the output vectors.
-#' @param offset (`integer(1)`: `0L`) Leading loss slots to skip.
 #' @return `list(sv, sv_sq)` named numeric vectors over `feature_names`.
 #' @keywords internal
 #' @noRd
-sage_marginal_contributions = function(perm_sublist, losses, baseline, feature_names, offset = 0L) {
+sage_marginal_contributions = function(perm_sublist, losses, baseline, feature_names) {
   sv = numeric(length(feature_names))
   sv_sq = numeric(length(feature_names))
   names(sv) = feature_names
@@ -169,7 +167,7 @@ sage_marginal_contributions = function(perm_sublist, losses, baseline, feature_n
     prev_loss = baseline
     for (j in seq_len(p)) {
       feature = perm[j]
-      current_loss = losses[offset + (i - 1L) * p + j]
+      current_loss = losses[(i - 1L) * p + j]
       contribution = prev_loss - current_loss
       sv[feature] = sv[feature] + contribution
       sv_sq[feature] = sv_sq[feature] + contribution^2
@@ -246,24 +244,47 @@ sage_assert_exact_budget = function(m, max_features) {
   invisible(NULL)
 }
 
-# Point out a sampling budget that costs at least as much as enumeration. Skipped under
-# early stopping (the budget is then an upper bound) and for very small or very large
-# feature sets, where the comparison is moot.
-sage_inform_budget_vs_exact = function(m, n_permutations, early_stopping = FALSE) {
-  if (!xplain_opt("verbose") || early_stopping || m < 3L || m > 30L) {
+# Point out a sampling budget that costs at least as much as enumeration. Cost is counted in
+# (observation, coalition) pairs, which is what the estimators predict on (n_samples rows
+# each): exact pays 2^m * n_test, the kernel estimator two pairs per draw. Under early stopping
+# the budget is only a cap, but exact enumeration within the cap still removes coalition
+# sampling error at a cost the user already accepted. Skipped above the default exact cap.
+sage_inform_budget_vs_exact = function(
+  estimator,
+  m,
+  budget,
+  n_test,
+  early_stopping = FALSE,
+  conditional = FALSE
+) {
+  if (!xplain_opt("verbose") || estimator == "exact" || m < 3L || m > 12L) {
     return(invisible(NULL))
   }
-  n_exact = 2^m
-  evals = sage_n_evals("permutation", m, n_permutations)
-  if (evals >= n_exact) {
-    cli::cli_inform(c(
-      "i" = "The permutation estimator will evaluate {evals} coalitions,
-             at least as many as enumerating all {n_exact} (2^{m}) coalitions.",
-      "i" = "{.code estimator = \"exact\"} computes SAGE values without coalition-sampling
-             error at the same or lower cost (for {.cls ConditionalSAGE}, oversampling can
-             still be deliberate; see the {.arg estimator} docs)."
-    ))
+  pairs = sage_n_rows(estimator, m, budget, n_test, n_samples = 1)
+  pairs_exact = sage_n_rows("exact", m, NULL, n_test, n_samples = 1)
+  if (pairs < pairs_exact) {
+    return(invisible(NULL))
   }
+  msg = if (early_stopping) {
+    c(
+      "i" = "The {estimator} estimator may stop early, but its budget allows {pairs} (observation, coalition)
+             evaluations, at least the {pairs_exact} needed to enumerate all 2^{m} coalitions on {n_test} test
+             observations.",
+      "i" = "{.code estimator = \"exact\"} computes SAGE values without coalition-sampling error at no more
+             than the cost of this budget."
+    )
+  } else {
+    c(
+      "i" = "The {estimator} estimator will make {pairs} (observation, coalition) evaluations, at least the
+             {pairs_exact} needed to enumerate all 2^{m} coalitions on {n_test} test observations.",
+      "i" = "{.code estimator = \"exact\"} computes SAGE values without coalition-sampling error at the same
+             or lower cost."
+    )
+  }
+  if (conditional) {
+    msg = c(msg, "i" = "Exact values keep the sampler's Monte Carlo error, which raising {.arg n_samples} reduces.")
+  }
+  cli::cli_inform(msg)
   invisible(NULL)
 }
 
@@ -279,4 +300,43 @@ sage_convergence_ratio = function(importance, se) {
   # by, so the absolute standard error is used instead.
   ratio = if (spread > 0 && is.finite(spread)) max(se) / spread else max(se)
   if (is.finite(ratio)) ratio else NA_real_
+}
+
+# Budget the threshold needs. The sampling part of each SE shrinks as 1 / sqrt(budget), as
+# the reference `sage` package assumes for its progress bar; `floor` is the variance that
+# does not (the empty-coalition loss's own error). Inf when the floor alone misses the
+# threshold.
+sage_forecast_budget = function(n_used, importance, se, se_threshold, floor = 0) {
+  ratio = sage_convergence_ratio(importance, se)
+  if (is.na(ratio) || ratio == 0) {
+    return(if (is.na(ratio)) NA_real_ else n_used)
+  }
+  target = (se_threshold * max(se) / ratio)^2
+  floor = rep_len(floor, length(se))
+  if (any(floor >= target)) {
+    return(Inf)
+  }
+  ceiling(max(n_used * pmax(se^2 - floor, 0) / (target - floor)))
+}
+
+sage_warn_not_converged = function(n_used, importance, se, se_threshold, unit, arg, floor = 0) {
+  msg = "SAGE did not converge within {.val {n_used}} {unit}."
+  hint = "Raise {.arg {arg}} to allow more sampling, or relax {.arg se_threshold}."
+  ratio = sage_convergence_ratio(importance, se)
+  if (!is.na(ratio)) {
+    msg = c(msg, "i" = "Convergence ratio reached: {.val {signif(ratio, 3)}} (threshold: {.val {se_threshold}}).")
+    n_needed = sage_forecast_budget(n_used, importance, se, se_threshold, floor)
+    if (is.infinite(n_needed)) {
+      floor_ratio = sqrt(max(floor)) * ratio / max(se)
+      msg = c(
+        msg,
+        "i" = "The sampling error of the empty coalition's loss, shared by all {unit}, alone gives a ratio of
+               {.val {signif(floor_ratio, 3)}}, so no budget reaches the threshold."
+      )
+      hint = "Raise {.arg n_samples} to reduce that error, or relax {.arg se_threshold}."
+    } else {
+      msg = c(msg, "i" = "At the observed rate, about {.val {n_needed}} {unit} would be needed.")
+    }
+  }
+  cli::cli_warn(c(msg, "i" = hint))
 }
