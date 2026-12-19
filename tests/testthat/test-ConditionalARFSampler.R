@@ -105,7 +105,8 @@ test_that("ConditionalARFSampler param_set structure", {
 
   # Check parameter types and defaults
   expect_equal(sampler$param_set$params[id == "finite_bounds"]$cls, "ParamFct")
-  expect_equal(sampler$param_set$params[id == "finite_bounds"]$default[[1]], "no")
+  expect_equal(sampler$param_set$params[id == "finite_bounds"]$default[[1]], "local")
+  expect_null(sampler$psi_unbounded)
   expect_true(sampler$param_set$params[id == "round"]$default[[1]])
   expect_equal(sampler$param_set$params[id == "stepsize"]$default[[1]], 0)
   expect_false(sampler$param_set$params[id == "verbose"]$default[[1]])
@@ -221,4 +222,107 @@ test_that("ConditionalARFSampler calls arf::forge with n_synth > 1, not duplicat
   expect_length(forge_calls, 1L)
   expect_equal(forge_calls[[1L]]$n_synth, 5L)
   expect_equal(forge_calls[[1L]]$nrow_evidence, 10L)
+})
+
+test_that("ConditionalARFSampler sample_masked conditions each row on its own mask in one forge call", {
+  skip_if_not_installed("arf")
+  set.seed(6043)
+  n_calls = 0L
+  real_forge = arf::forge
+  testthat::with_mocked_bindings(
+    forge = function(...) {
+      n_calls <<- n_calls + 1L
+      real_forge(...)
+    },
+    .package = "arf",
+    expect_sample_masked(ConditionalARFSampler, min_cor = 0.6, verbose = FALSE)
+  )
+  expect_equal(n_calls, 1L)
+})
+
+test_that("ConditionalARFSampler sample_masked with a shared mask reproduces sample_newdata", {
+  skip_if_not_installed("arf")
+  task = tgen("friedman1")$generate(n = 100)
+  sampler = ConditionalARFSampler$new(task, verbose = FALSE)
+  newdata = task$data(rows = 1:15)
+  mask = matrix(FALSE, nrow = 15L, ncol = 3L, dimnames = list(NULL, c("important1", "important2", "important3")))
+  mask[, "important1"] = TRUE
+
+  set.seed(8150)
+  expected = sampler$sample_newdata(
+    c("important2", "important3"),
+    newdata,
+    conditioning_set = "important1",
+    samples_per_row = 3L
+  )
+  set.seed(8150)
+  expect_equal(sampler$sample_masked(newdata, mask, samples_per_row = 3L), expected)
+})
+
+test_that("ConditionalARFSampler sample_masked handles empty masks and factor features", {
+  skip_if_not_installed("arf")
+  set.seed(3961)
+  n = 120L
+  x1 = rnorm(n)
+  dt = data.table::data.table(
+    y = rnorm(n),
+    x1 = x1,
+    x2 = factor(ifelse(x1 > 0, "hi", "lo")),
+    x3 = rnorm(n)
+  )
+  task = mlr3::as_task_regr(dt, target = "y")
+  sampler = ConditionalARFSampler$new(task, verbose = FALSE)
+
+  newdata = task$data(rows = 1:30)
+  mask = matrix(FALSE, nrow = 30L, ncol = 3L, dimnames = list(NULL, c("x1", "x2", "x3")))
+  mask[1:15, "x1"] = TRUE
+  # Rows 16:30 have an empty mask and are drawn marginally.
+
+  n_calls = 0L
+  real_forge = arf::forge
+  out = testthat::with_mocked_bindings(
+    forge = function(...) {
+      n_calls <<- n_calls + 1L
+      real_forge(...)
+    },
+    .package = "arf",
+    sampler$sample_masked(newdata, mask, samples_per_row = 2L)
+  )
+
+  expect_equal(n_calls, 2L)
+  expect_equal(nrow(out), 60L)
+  expect_named(out, c("y", "x1", "x2", "x3"))
+  checkmate::expect_factor(out$x2, levels = levels(dt$x2), any.missing = FALSE)
+  expect_equal(out$y, rep(newdata$y, times = 2L))
+  conditioned = rep(1:30 <= 15L, times = 2L)
+  expect_equal(out$x1[conditioned], rep(newdata$x1[1:15], times = 2L))
+  # The resampled factor follows its conditioning feature, which marginal draws cannot.
+  expect_gt(mean(out$x2[conditioned] == ifelse(out$x1[conditioned] > 0, "hi", "lo")), 0.7)
+  expect_gt(mean(out$x1[!conditioned] != rep(newdata$x1[16:30], times = 2L)), 0.9)
+})
+
+test_that("ConditionalARFSampler draws out-of-range evidence conditionally, not marginally", {
+  skip_if_not_installed("arf")
+  set.seed(4471)
+  x1 = rnorm(400)
+  task = as_task_regr(data.table(x1 = x1, x2 = x1 + rnorm(400, sd = 0.3), y = rnorm(400)), target = "y")
+  sampler = ConditionalARFSampler$new(task, verbose = FALSE)
+  expect_equal(sampler$param_set$values$finite_bounds, "local")
+  checkmate::expect_list(sampler$psi_unbounded)
+
+  newdata = data.table(x1 = 0, x2 = c(-6, 0, 6), y = 0)
+  out = sampler$sample_newdata("x1", newdata = newdata, conditioning_set = "x2", samples_per_row = 30L)
+  expect_identical(nrow(out), 90L)
+  expect_false(anyNA(out$x1))
+  # Draw-major output: evidence row i occupies every third row starting at i.
+  means = vapply(1:3, function(i) mean(out$x1[seq(i, 90L, by = 3L)]), numeric(1))
+  expect_lt(means[1], -1)
+  expect_gt(means[3], 1)
+
+  mask = matrix(c(FALSE, TRUE), nrow = 3L, ncol = 2L, byrow = TRUE, dimnames = list(NULL, c("x1", "x2")))
+  masked = sampler$sample_masked(newdata, mask, samples_per_row = 30L)
+  expect_false(anyNA(masked$x1))
+  means = vapply(1:3, function(i) mean(masked$x1[seq(i, 90L, by = 3L)]), numeric(1))
+  expect_lt(means[1], -1)
+  expect_gt(means[3], 1)
 })

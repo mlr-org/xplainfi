@@ -44,6 +44,7 @@ sage$compute()
   <li><span class="pkg-link" data-pkg="xplainfi" data-topic="SAGE" data-id="convergence"><a href='../../xplainfi/html/SAGE.html#method-SAGE-convergence'><code>SAGE$convergence()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="xplainfi" data-topic="SAGE" data-id="plot_convergence"><a href='../../xplainfi/html/SAGE.html#method-SAGE-plot_convergence'><code>SAGE$plot_convergence()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="xplainfi" data-topic="SAGE" data-id="reset"><a href='../../xplainfi/html/SAGE.html#method-SAGE-reset'><code>SAGE$reset()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="xplainfi" data-topic="SAGE" data-id="value_function"><a href='../../xplainfi/html/SAGE.html#method-SAGE-value_function'><code>SAGE$value_function()</code></a></span></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
@@ -65,7 +66,7 @@ sage$compute()
   max_features = 12L,
   batch_size = 5000L,
   n_samples = 100L,
-  early_stopping = FALSE,
+  early_stopping = NULL,
   se_threshold = 0.025,
   min_permutations = 10L,
   check_interval = 1L

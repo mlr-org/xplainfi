@@ -58,6 +58,9 @@ Will be checked against the provided \link[mlr3:Task]{mlr3::Task} to ensure comp
     \item{\code{arf_model}}{Adversarial Random Forest model created by \link[arf:adversarial_rf]{arf::adversarial_rf}.}
 
     \item{\code{psi}}{Distribution parameters estimated from by \link[arf:forde]{arf::forde}.}
+
+    \item{\code{psi_unbounded}}{Distribution parameters with infinite outer leaf bounds, used to sample evidence
+rows that fall outside every bounded leaf. \code{NULL} if \code{finite_bounds = "no"}.}
   }
   \if{html}{\out{</div>}}
 }
@@ -67,6 +70,7 @@ Will be checked against the provided \link[mlr3:Task]{mlr3::Task} to ensure comp
     \item \href{#method-ConditionalARFSampler-initialize}{\code{ConditionalARFSampler$new()}}
     \item \href{#method-ConditionalARFSampler-sample}{\code{ConditionalARFSampler$sample()}}
     \item \href{#method-ConditionalARFSampler-sample_newdata}{\code{ConditionalARFSampler$sample_newdata()}}
+    \item \href{#method-ConditionalARFSampler-sample_masked}{\code{ConditionalARFSampler$sample_masked()}}
     \item \href{#method-ConditionalARFSampler-clone}{\code{ConditionalARFSampler$clone()}}
   }
 }
@@ -88,8 +92,8 @@ To fit the ARF in parallel, register a parallel backend first (see \link[arf:arf
   conditioning_set = NULL,
   num_trees = 10L,
   min_node_size = 20L,
-  finite_bounds = "no",
-  epsilon = 1e-15,
+  finite_bounds = "local",
+  epsilon = 0.001,
   round = TRUE,
   stepsize = 0,
   verbose = FALSE,
@@ -106,8 +110,13 @@ To fit the ARF in parallel, register a parallel backend first (see \link[arf:arf
       \item{\code{num_trees}}{(\code{integer(1)}: \code{10L}) Number of trees for ARF. Passed to \link[arf:adversarial_rf]{arf::adversarial_rf}.}
       \item{\code{min_node_size}}{(\code{integer(1)}: \code{20L}) Minimum node size for ARF. Passed to \link[arf:adversarial_rf]{arf::adversarial_rf} and in turn to \link[ranger:ranger]{ranger::ranger}.
 This is increased to 20 to mitigate overfitting.}
-      \item{\code{finite_bounds}}{(\code{character(1)}: \code{"no"}) How to handle variable bounds. Passed to \link[arf:forde]{arf::forde}. Default is \code{"no"} for compatibility. \code{"local"} may improve extrapolation but can cause issues with some data.}
-      \item{\code{epsilon}}{(\code{numeric(1)}: \code{0}) Slack parameter for when \code{finite_bounds != "no"}. Passed to \link[arf:forde]{arf::forde}.}
+      \item{\code{finite_bounds}}{(\code{character(1)}: \code{"local"}) How to handle variable bounds. Passed to \link[arf:forde]{arf::forde}.
+\code{"local"} bounds the outer leaves by their empirical extrema, so conditional draws stay on the data
+manifold instead of extrapolating (Blesch et al., 2025).
+An evidence row outside every bounded leaf (e.g. new data beyond the training range) is sampled from
+the unbounded leaves instead of from a random leaf, which would be a marginal draw.}
+      \item{\code{epsilon}}{(\code{numeric(1)}: \code{1e-3}) Slack parameter for when \code{finite_bounds != "no"}. Passed to
+\link[arf:forde]{arf::forde}. It widens the empirical bounds so that rows on a leaf's boundary still match it.}
       \item{\code{round}}{(\code{logical(1)}: \code{TRUE}) Whether to round continuous variables back to their original precision in sampling. Can be overridden in \verb{$sample()} calls.}
       \item{\code{stepsize}}{(\code{numeric(1)}: \code{0}) Number of rows of evidence to process at a time when \code{parallel} is \code{TRUE}. Default (\code{0}) spreads evidence evenly over registered workers. Can be overridden in \verb{$sample()} calls.}
       \item{\code{verbose}}{(\code{logical(1)}: \code{FALSE}) Whether to print progress messages. Default is \code{FALSE} (arf's default is \code{TRUE}). Can be overridden in \verb{$sample()} calls.}
@@ -194,6 +203,32 @@ See \link{FeatureSampler}\verb{$sample()} for output shape and ordering.}
   }
   \subsection{Returns}{
     Modified copy with sampled feature(s).
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-ConditionalARFSampler-sample_masked"></a>}}
+\if{latex}{\out{\hypertarget{method-ConditionalARFSampler-sample_masked}{}}}
+\subsection{\code{ConditionalARFSampler$sample_masked()}}{
+  Sample from external data with a row-specific conditioning set, see \link{ConditionalSampler}.
+Rows with a non-empty conditioning set go through a single \code{\link[arf:forge]{arf::forge()}} call, with each row's resampled
+features passed as missing evidence. Rows with an empty conditioning set are drawn marginally in one further call.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{ConditionalARFSampler$sample_masked(newdata, mask, samples_per_row = 1L)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{newdata}}{(\code{\link[data.table:data.table]{data.table}}) External data to use.}
+      \item{\code{mask}}{(\code{logical} matrix) One row per row of \code{newdata} and one named column per feature.}
+      \item{\code{samples_per_row}}{(\code{integer(1)}: \code{1L}) Number of independent samples per input row.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \link[data.table:data.table]{data.table} with \code{samples_per_row * nrow(newdata)} rows in draw-major order.
   }
 }
 
