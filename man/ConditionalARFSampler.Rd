@@ -58,6 +58,9 @@ Will be checked against the provided \link[mlr3:Task]{mlr3::Task} to ensure comp
     \item{\code{arf_model}}{Adversarial Random Forest model created by \link[arf:adversarial_rf]{arf::adversarial_rf}.}
 
     \item{\code{psi}}{Distribution parameters estimated from by \link[arf:forde]{arf::forde}.}
+
+    \item{\code{psi_unbounded}}{Distribution parameters with infinite outer leaf bounds, used to sample evidence
+rows that fall outside every bounded leaf. \code{NULL} if \code{finite_bounds = "no"}.}
   }
   \if{html}{\out{</div>}}
 }
@@ -89,8 +92,8 @@ To fit the ARF in parallel, register a parallel backend first (see \link[arf:arf
   conditioning_set = NULL,
   num_trees = 10L,
   min_node_size = 20L,
-  finite_bounds = "no",
-  epsilon = 1e-15,
+  finite_bounds = "local",
+  epsilon = 0.001,
   round = TRUE,
   stepsize = 0,
   verbose = FALSE,
@@ -107,8 +110,13 @@ To fit the ARF in parallel, register a parallel backend first (see \link[arf:arf
       \item{\code{num_trees}}{(\code{integer(1)}: \code{10L}) Number of trees for ARF. Passed to \link[arf:adversarial_rf]{arf::adversarial_rf}.}
       \item{\code{min_node_size}}{(\code{integer(1)}: \code{20L}) Minimum node size for ARF. Passed to \link[arf:adversarial_rf]{arf::adversarial_rf} and in turn to \link[ranger:ranger]{ranger::ranger}.
 This is increased to 20 to mitigate overfitting.}
-      \item{\code{finite_bounds}}{(\code{character(1)}: \code{"no"}) How to handle variable bounds. Passed to \link[arf:forde]{arf::forde}. Default is \code{"no"} for compatibility. \code{"local"} may improve extrapolation but can cause issues with some data.}
-      \item{\code{epsilon}}{(\code{numeric(1)}: \code{0}) Slack parameter for when \code{finite_bounds != "no"}. Passed to \link[arf:forde]{arf::forde}.}
+      \item{\code{finite_bounds}}{(\code{character(1)}: \code{"local"}) How to handle variable bounds. Passed to \link[arf:forde]{arf::forde}.
+\code{"local"} bounds the outer leaves by their empirical extrema, so conditional draws stay on the data
+manifold instead of extrapolating (Blesch et al., 2025).
+An evidence row outside every bounded leaf (e.g. new data beyond the training range) is sampled from
+the unbounded leaves instead of from a random leaf, which would be a marginal draw.}
+      \item{\code{epsilon}}{(\code{numeric(1)}: \code{1e-3}) Slack parameter for when \code{finite_bounds != "no"}. Passed to
+\link[arf:forde]{arf::forde}. It widens the empirical bounds so that rows on a leaf's boundary still match it.}
       \item{\code{round}}{(\code{logical(1)}: \code{TRUE}) Whether to round continuous variables back to their original precision in sampling. Can be overridden in \verb{$sample()} calls.}
       \item{\code{stepsize}}{(\code{numeric(1)}: \code{0}) Number of rows of evidence to process at a time when \code{parallel} is \code{TRUE}. Default (\code{0}) spreads evidence evenly over registered workers. Can be overridden in \verb{$sample()} calls.}
       \item{\code{verbose}}{(\code{logical(1)}: \code{FALSE}) Whether to print progress messages. Default is \code{FALSE} (arf's default is \code{TRUE}). Can be overridden in \verb{$sample()} calls.}

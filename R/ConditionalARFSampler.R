@@ -49,6 +49,9 @@ ConditionalARFSampler = R6Class(
     arf_model = NULL,
     #' @field psi Distribution parameters estimated from by [arf::forde].
     psi = NULL,
+    #' @field psi_unbounded Distribution parameters with infinite outer leaf bounds, used to sample evidence
+    #'   rows that fall outside every bounded leaf. `NULL` if `finite_bounds = "no"`.
+    psi_unbounded = NULL,
 
     #' @description
     #' Creates a new instance of the ConditionalARFSampler class.
@@ -58,8 +61,13 @@ ConditionalARFSampler = R6Class(
     #' @param num_trees (`integer(1)`: `10L`) Number of trees for ARF. Passed to [arf::adversarial_rf].
     #' @param min_node_size (`integer(1)`: `20L`) Minimum node size for ARF. Passed to [arf::adversarial_rf] and in turn to [ranger::ranger].
     #'   This is increased to 20 to mitigate overfitting.
-    #' @param finite_bounds (`character(1)`: `"no"`) How to handle variable bounds. Passed to [arf::forde]. Default is `"no"` for compatibility. `"local"` may improve extrapolation but can cause issues with some data.
-    #' @param epsilon (`numeric(1)`: `0`) Slack parameter for when `finite_bounds != "no"`. Passed to [arf::forde].
+    #' @param finite_bounds (`character(1)`: `"local"`) How to handle variable bounds. Passed to [arf::forde].
+    #'   `"local"` bounds the outer leaves by their empirical extrema, so conditional draws stay on the data
+    #'   manifold instead of extrapolating (Blesch et al., 2025).
+    #'   An evidence row outside every bounded leaf (e.g. new data beyond the training range) is sampled from
+    #'   the unbounded leaves instead of from a random leaf, which would be a marginal draw.
+    #' @param epsilon (`numeric(1)`: `1e-3`) Slack parameter for when `finite_bounds != "no"`. Passed to
+    #'   [arf::forde]. It widens the empirical bounds so that rows on a leaf's boundary still match it.
     #' @param round (`logical(1)`: `TRUE`) Whether to round continuous variables back to their original precision in sampling. Can be overridden in `$sample()` calls.
     #' @param stepsize (`numeric(1)`: `0`) Number of rows of evidence to process at a time when `parallel` is `TRUE`. Default (`0`) spreads evidence evenly over registered workers. Can be overridden in `$sample()` calls.
     #' @param verbose (`logical(1)`: `FALSE`) Whether to print progress messages. Default is `FALSE` (arf's default is `TRUE`). Can be overridden in `$sample()` calls.
@@ -70,8 +78,8 @@ ConditionalARFSampler = R6Class(
       conditioning_set = NULL,
       num_trees = 10L,
       min_node_size = 20L,
-      finite_bounds = "no",
-      epsilon = 1e-15,
+      finite_bounds = "local",
+      epsilon = 1e-3,
       round = TRUE,
       stepsize = 0,
       verbose = FALSE,
@@ -96,8 +104,8 @@ ConditionalARFSampler = R6Class(
           # Model fitting parameters (used only during initialization)
           num_trees = paradox::p_int(lower = 1L, default = 10L),
           min_node_size = paradox::p_int(lower = 1L, default = 20L),
-          finite_bounds = paradox::p_fct(c("no", "local", "global"), default = "no"),
-          epsilon = paradox::p_dbl(lower = 0, default = 1e-15)
+          finite_bounds = paradox::p_fct(c("no", "local", "global"), default = "local"),
+          epsilon = paradox::p_dbl(lower = 0, default = 1e-3)
         )
       )
 
@@ -138,6 +146,14 @@ ConditionalARFSampler = R6Class(
         epsilon = epsilon,
         parallel = parallel
       )
+      if (finite_bounds != "no") {
+        self$psi_unbounded = arf::forde(
+          arf = self$arf_model,
+          x = task_data,
+          finite_bounds = "no",
+          parallel = parallel
+        )
+      }
     },
 
     #' @description
@@ -320,18 +336,39 @@ ConditionalARFSampler = R6Class(
         ))
       }
 
-      synthetic = arf::forge(
-        params = self$psi,
-        n_synth = n_synth,
-        evidence = evidence,
-        evidence_row_mode = "separate",
-        round = resolve_param(round, self$param_set$values$round, TRUE),
-        sample_NAs = FALSE,
-        nomatch = "force",
-        verbose = resolve_param(verbose, self$param_set$values$verbose, FALSE),
-        stepsize = resolve_param(stepsize, self$param_set$values$stepsize, 0),
-        parallel = parallel
-      )
+      forge = function(psi, evidence, nomatch) {
+        arf::forge(
+          params = psi,
+          n_synth = n_synth,
+          evidence = evidence,
+          evidence_row_mode = "separate",
+          round = resolve_param(round, self$param_set$values$round, TRUE),
+          sample_NAs = FALSE,
+          nomatch = nomatch,
+          verbose = resolve_param(verbose, self$param_set$values$verbose, FALSE),
+          stepsize = resolve_param(stepsize, self$param_set$values$stepsize, 0),
+          parallel = parallel
+        )
+      }
+
+      if (is.null(evidence) || is.null(self$psi_unbounded)) {
+        synthetic = forge(self$psi, evidence, nomatch = "force")
+      } else {
+        # With finite bounds, a row outside every leaf would be forced onto a random leaf, i.e.
+        # drawn marginally. The unbounded leaves always contain it, so draw those rows from them.
+        synthetic = forge(self$psi, evidence, nomatch = "na")
+        # Evidence-major, and only unmatched rows have NAs: draws of row i are (i - 1) * n_synth + 1:n_synth.
+        first = synthetic[seq(1L, by = n_synth, length.out = nrow(evidence))]
+        miss = which(rowSums(is.na(first)) > 0L)
+        if (length(miss) > 0L) {
+          if (xplain_opt("debug")) {
+            cli::cli_alert_info("{length(miss)} evidence row{?s} outside the bounded leaves, using unbounded leaves")
+          }
+          fill = forge(self$psi_unbounded, evidence[miss], nomatch = "force")
+          target = rep((miss - 1L) * n_synth, each = n_synth) + seq_len(n_synth)
+          synthetic[target, (names(fill)) := fill]
+        }
+      }
 
       if (!is.null(evidence) && n_synth > 1L) {
         # arf returns evidence-major: e1d1, e1d2, ..., e1dk, e2d1, ..., endk
