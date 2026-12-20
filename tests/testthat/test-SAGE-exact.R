@@ -97,6 +97,73 @@ test_that("exact estimator matches an independent brute-force Shapley computatio
   expect_equal(est, unname(phi), tolerance = 1e-8)
 })
 
+test_that("exact estimator records the value function per resampling iteration", {
+  set.seed(6608)
+  task = sim_dgp_ewald(n = 120)
+  sage = MarginalSAGE$new(
+    task,
+    lrn("regr.rpart"),
+    resampling = rsmp("cv", folds = 2L),
+    estimator = "exact",
+    n_samples = 10L
+  )
+  expect_null(sage$value_function())
+  sage$compute()
+  vf = sage$value_function()
+  p = length(sage$features)
+
+  checkmate::expect_data_table(vf, nrows = 2L * 2^p)
+  checkmate::expect_names(names(vf), identical.to = c("iter_rsmp", "coalition", "size", "loss", "value"))
+  expect_equal(vf[, .N, by = iter_rsmp]$N, rep(2^p, 2L))
+  expect_equal(vf$size, lengths(vf$coalition))
+  expect_equal(vf[size == 0L, value], c(0, 0))
+  # Efficiency: the Shapley values of v sum to v(all features), per iteration.
+  totals = vf[size == p, value]
+  expect_equal(sage$scores()[, sum(importance), by = iter_rsmp]$V1, totals, tolerance = 1e-10)
+  # Shapley value of the first feature from v by its definition, per iteration.
+  f = sage$features[1L]
+  shapley_f = vf[,
+    {
+      key = vapply(coalition, function(s) paste(sort(s), collapse = ","), character(1))
+      without = !vapply(coalition, function(s) f %in% s, logical(1))
+      with_key = vapply(coalition[without], function(s) paste(sort(c(s, f)), collapse = ","), character(1))
+      .(phi = sum((value[match(with_key, key)] - value[without]) / (p * choose(p - 1L, size[without]))))
+    },
+    by = iter_rsmp
+  ]
+  expect_equal(sage$scores()[feature == f, importance], shapley_f$phi, tolerance = 1e-10)
+
+  sage$reset()
+  expect_null(sage$value_function())
+
+  kernel = MarginalSAGE$new(
+    task,
+    lrn("regr.rpart"),
+    estimator = "kernel",
+    n_coalitions = 20L,
+    n_samples = 10L,
+    early_stopping = FALSE
+  )
+  kernel$compute()
+  expect_null(kernel$value_function())
+})
+
+test_that("ConditionalSAGE exact estimator records the value function", {
+  set.seed(9025)
+  task = sim_dgp_ewald(n = 100)
+  sage = ConditionalSAGE$new(
+    task,
+    lrn("regr.rpart"),
+    sampler = ConditionalGaussianSampler$new(task),
+    estimator = "exact",
+    n_samples = 10L
+  )
+  sage$compute()
+  vf = sage$value_function()
+  checkmate::expect_data_table(vf, nrows = 2^length(sage$features))
+  expect_equal(vf[size == length(sage$features), value], sum(sage$importance()$importance), tolerance = 1e-10)
+})
+
 test_that("permutation estimator converges to the exact estimator", {
   set.seed(808)
   task = tgen("friedman1")$generate(n = 150)
@@ -144,4 +211,16 @@ test_that("permutation budget at or above exact cost is pointed out", {
   old = xplain_opt(verbose = TRUE)
   withr::defer(xplain_opt(verbose = old$verbose))
   expect_message(sage$compute(), "estimator = \"exact\"")
+
+  sage = MarginalSAGE$new(task, lrn("regr.rpart"), n_permutations = 3L, n_samples = 10L)
+  expect_no_message(sage$compute(), message = "estimator = \"exact\"")
+})
+
+test_that("kernel budget cap at or above exact cost is pointed out", {
+  set.seed(5113)
+  task = sim_dgp_independent(n = 60) # 20 test rows: 2^5 * 20 = 640 <= 2 * 20 + 2 * 512 pairs
+  sage = MarginalSAGE$new(task, lrn("regr.rpart"), estimator = "kernel", n_coalitions = 512L, n_samples = 10L)
+  old = xplain_opt(verbose = TRUE)
+  withr::defer(xplain_opt(verbose = old$verbose))
+  expect_message(suppressWarnings(sage$compute()), "may stop early(.|\n)*estimator = \"exact\"")
 })

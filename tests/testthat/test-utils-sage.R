@@ -209,14 +209,14 @@ test_that("sage_growing_coalitions builds row-major growing prefixes", {
   expect_identical(co[[4]], c("b", "a"))
 })
 
-test_that("sage_marginal_contributions accumulates closed-form, offset-aware", {
+test_that("sage_marginal_contributions accumulates closed-form", {
   feats = c("a", "b")
   perms = list(c("a", "b"), c("b", "a"))
   baseline = 10
-  # losses laid out row-major over (perm, step), no offset:
+  # losses laid out row-major over (perm, step):
   # perm1: {a}=8, {a,b}=5 ; perm2: {b}=9, {b,a}=4
   losses = c(8, 5, 9, 4)
-  r = sage_marginal_contributions(perms, losses, baseline, feats, offset = 0L)
+  r = sage_marginal_contributions(perms, losses, baseline, feats)
   # perm1: a: 10-8=2 ; b: 8-5=3
   # perm2: b: 10-9=1 ; a: 9-4=5
   expect_equal(r$sv[["a"]], 2 + 5)
@@ -224,12 +224,6 @@ test_that("sage_marginal_contributions accumulates closed-form, offset-aware", {
   expect_equal(r$sv_sq[["a"]], 2^2 + 5^2)
   expect_equal(r$sv_sq[["b"]], 3^2 + 1^2)
   expect_setequal(names(r$sv), feats)
-
-  # offset = 1L: an extra leading slot (e.g. empty coalition) shifts indices by 1
-  losses_off = c(99, 8, 5, 9, 4)
-  r2 = sage_marginal_contributions(perms, losses_off, baseline, feats, offset = 1L)
-  expect_equal(r2$sv, r$sv)
-  expect_equal(r2$sv_sq, r$sv_sq)
 })
 
 test_that("sage_convergence_ratio normalizes by spread and is NA without SEs", {
@@ -237,4 +231,28 @@ test_that("sage_convergence_ratio normalizes by spread and is NA without SEs", {
   # degenerate spread falls back to the absolute SE
   expect_equal(sage_convergence_ratio(c(1, 1), c(0.3, 0.1)), 0.3)
   expect_identical(sage_convergence_ratio(c(0, 1), c(NA_real_, 0.1)), NA_real_)
+})
+
+test_that("sage_forecast_budget separates the shrinking SE from its floor", {
+  importance = c(0, 1, 2)
+  se = c(0.02, 0.04, 0.03)
+  # no floor: the 1 / sqrt(n) rule on the ratio, 0.02 -> 0.01
+  expect_equal(sage_forecast_budget(1000, importance, se, 0.01), 4000)
+  # a floor below the target only slows the decay
+  expect_gt(sage_forecast_budget(1000, importance, se, 0.01, floor = 0.01^2), 4000)
+  # a floor at or above the target (0.02^2 here) is never overcome
+  expect_identical(sage_forecast_budget(1000, importance, se, 0.01, floor = 0.02^2), Inf)
+})
+
+test_that("sage_warn_not_converged points to n_samples when the floor misses the threshold", {
+  importance = c(0, 1, 2)
+  se = c(0.02, 0.04, 0.03)
+  expect_warning(
+    sage_warn_not_converged(1000, importance, se, 0.01, "permutations", "n_permutations"),
+    "would be needed(.|\n)*n_permutations"
+  )
+  expect_warning(
+    sage_warn_not_converged(1000, importance, se, 0.01, "permutations", "n_permutations", floor = 0.03^2),
+    "empty coalition(.|\n)*n_samples"
+  )
 })

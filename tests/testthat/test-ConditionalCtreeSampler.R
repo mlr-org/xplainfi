@@ -197,3 +197,9 @@ test_that("ConditionalCtreeSampler obeys draw-major order under samples_per_row 
     samples_per_row = 3L
   )
 })
+
+test_that("ConditionalCtreeSampler sample_masked conditions each row on its own mask", {
+  skip_if_not_installed("partykit")
+  set.seed(2786)
+  expect_sample_masked(ConditionalCtreeSampler)
+})

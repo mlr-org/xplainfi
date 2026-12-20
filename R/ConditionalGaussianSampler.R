@@ -98,32 +98,19 @@ ConditionalGaussianSampler = R6Class(
         return(out[, .SD, .SDcols = c(self$task$target_names, self$task$feature_names)])
       }
 
-      # Conditional case
-      training_data = self$task$data(cols = self$task$feature_names)
-      X_cond = as.matrix(training_data[, .SD, .SDcols = conditioning_set])
-      X_cond = cbind(1, X_cond)
-
+      # Conditional case: closed form from the stored moments. This equals regressing the features on the
+      # conditioning set by OLS over the same training data (coefficients and residual covariance), without
+      # re-reading the data or refitting per call, which matters when masked sampling calls this per coalition.
       n_features = length(feature)
-      coef_list = vector("list", n_features)
-      residuals_mat = matrix(0, nrow = nrow(training_data), ncol = n_features)
-      for (j in seq_along(feature)) {
-        y = training_data[[feature[j]]]
-        fit = lm.fit(X_cond, y)
-        coef_list[[j]] = fit$coefficients
-        residuals_mat[, j] = fit$residuals
-      }
-      cond_cov = stats::cov(residuals_mat)
-      if (n_features == 1) {
-        cond_cov = matrix(cond_cov, 1, 1)
-      }
+      sigma_cc = self$sigma[conditioning_set, conditioning_set, drop = FALSE]
+      sigma_fc = self$sigma[feature, conditioning_set, drop = FALSE]
+      coef = sigma_fc %*% solve(sigma_cc) # n_features x n_cond
+      cond_cov = self$sigma[feature, feature, drop = FALSE] - coef %*% t(sigma_fc)
+      cond_cov = (cond_cov + t(cond_cov)) / 2
 
       X_new = as.matrix(data[, .SD, .SDcols = conditioning_set])
-      X_new = cbind(1, X_new)
-
-      pred_mat = matrix(0, nrow = nrow(data), ncol = n_features)
-      for (j in seq_along(feature)) {
-        pred_mat[, j] = X_new %*% coef_list[[j]]
-      }
+      centered = sweep(X_new, 2L, self$mu[conditioning_set])
+      pred_mat = sweep(centered %*% t(coef), 2L, self$mu[feature], `+`)
 
       n = nrow(data)
       out = data[rep.int(seq_len(.N), times = samples_per_row)]
