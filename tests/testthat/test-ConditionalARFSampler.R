@@ -326,3 +326,16 @@ test_that("ConditionalARFSampler draws out-of-range evidence conditionally, not 
   expect_lt(means[1], -1)
   expect_gt(means[3], 1)
 })
+
+test_that("ConditionalARFSampler sample_masked keeps unrounded draws of integer features", {
+  skip_if_not_installed("arf")
+  set.seed(8826)
+  x1 = rnorm(150)
+  task = as_task_regr(data.table(x1 = x1, x2 = as.integer(round(10 * x1 + rnorm(150))), y = rnorm(150)), target = "y")
+  sampler = ConditionalARFSampler$new(task, round = FALSE, verbose = FALSE)
+  newdata = task$data(rows = 1:10)
+  mask = matrix(c(TRUE, FALSE), nrow = 10L, ncol = 2L, byrow = TRUE, dimnames = list(NULL, c("x1", "x2")))
+  out = expect_no_warning(sampler$sample_masked(newdata, mask))
+  checkmate::expect_double(out$x2, any.missing = FALSE)
+  expect_false(all(out$x2 == round(out$x2)))
+})

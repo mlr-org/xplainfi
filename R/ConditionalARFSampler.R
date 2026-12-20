@@ -271,6 +271,10 @@ ConditionalARFSampler = R6Class(
       for (j in seq_along(features)) {
         resample = which(rep(!mask[, j], times = samples_per_row))
         if (length(resample) > 0L) {
+          # Unrounded draws of an integer feature are doubles, as in `$sample_newdata()`.
+          if (is.integer(out[[features[j]]]) && is.double(synthetic[[features[j]]])) {
+            set(out, j = features[j], value = as.double(out[[features[j]]]))
+          }
           set(out, i = resample, j = features[j], value = synthetic[[features[j]]][resample])
         }
       }
