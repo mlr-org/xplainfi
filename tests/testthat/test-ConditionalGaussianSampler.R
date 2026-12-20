@@ -138,3 +138,9 @@ test_that("ConditionalGaussianSampler refits its moments on a subset of rows", {
   expect_identical(sampler$fit_row_ids, task$row_ids)
   expect_equal(sampler$mu, colMeans(task$data(cols = task$feature_names)))
 })
+
+
+test_that("ConditionalGaussianSampler sample_masked conditions each row on its own mask", {
+  set.seed(5521)
+  expect_sample_masked(ConditionalGaussianSampler)
+})

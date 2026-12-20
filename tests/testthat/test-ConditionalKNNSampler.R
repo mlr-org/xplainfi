@@ -288,3 +288,10 @@ test_that("ConditionalKNNSampler fitted on a subset draws only from those rows",
   expect_true(all(out$x1 %in% task$data(rows = train)$x1))
   expect_error(sampler$fit(c(1L, 999L)), "row IDs of the stored")
 })
+
+
+test_that("ConditionalKNNSampler sample_masked conditions each row on its own mask", {
+  skip_if_not_installed("FNN")
+  set.seed(7319)
+  expect_sample_masked(ConditionalKNNSampler, min_changed = 0.6)
+})

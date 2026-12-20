@@ -29,6 +29,8 @@ resampling-based \code{ci_method}s of \verb{$importance()} for that), and a feat
 SEs from zero only means the computation has converged, not that the feature matters.
 For the permutation estimator the SE is the sample standard error of the per-permutation marginal
 contributions.
+For \link{ConditionalSAGE}, both sampling estimators add the sampling error of the empty coalition's loss, which
+all draws of a run share (see \code{early_stopping}).
 For the kernel estimator it follows from the multivariate central limit theorem for the estimated
 regression targets, \verb{Cov(phi) = C Cov(b) C^T / n} (their Eqs. 10-13), so it covers the coalition draws
 and the test observations they are paired with (both are sampled with replacement from the fixed test
@@ -43,6 +45,12 @@ sampled coalitions (see below).
 \code{estimator = "exact"} enumerates all \code{2^n_features} coalitions and computes the Shapley values in closed
 form, so it has no coalition-sampling error and serves as a ground-truth reference for the sampling
 estimators on small feature sets (capped by \code{max_features}).
+It is also often the cheapest choice there: it evaluates \code{2^n_features * n_test} (observation, coalition)
+pairs, while the kernel estimator evaluates two per draw and typically needs \code{1e4} to \code{1e5} draws to
+converge, so with few features or a small test set enumeration costs no more and removes the
+coalition-sampling error.
+\verb{$compute()} points this out in a message when the sampling budget is at least the cost of enumeration, for 3 to 12
+features.
 "Exact" refers to coalition sampling only: the marginalization error controlled by \code{n_samples} remains,
 and for \link{ConditionalSAGE} the value function itself is a Monte Carlo estimate of the sampler.
 
@@ -53,15 +61,17 @@ Coalitions are drawn from the Shapley kernel (size \code{k} with probability pro
 uniform within size) together with their complement (paired sampling, their Section 4.2), and each
 draw is paired with a single test observation drawn with replacement, whose observation-wise loss is
 the value-function sample.
-Consequently the kernel estimator requires a measure with an observation-wise loss
-(\code{"obs_loss"} in \code{measure$properties}, e.g. \code{regr.mse} or \code{classif.logloss}, but not \code{classif.auc}), and
+Consequently the kernel estimator requires a measure
+whose score is the mean of the observation-wise losses (\code{"obs_loss"} in \code{measure$properties}, e.g. \code{regr.mse} or
+\code{classif.logloss}, but not \code{classif.auc} or \code{regr.rmse}), and
 each coalition evaluation costs \code{n_samples} model rows rather than \code{n_test * n_samples} as for the other
 estimators, which evaluate every coalition on the whole test set.
 For such measures the kernel estimator targets the same SAGE values as the permutation and exact
 estimators (the Shapley value is linear in the value function, and the test-set loss is the mean of the
 observation-wise losses), so \code{estimator = "exact"} remains the reference; \verb{$budget$n_rows} compares
 their costs in model rows.
-The kernel estimator is currently available for \link{MarginalSAGE} only.
+For \link{ConditionalSAGE}, each draw conditions on its own coalition through the sampler's \verb{$sample_masked()},
+which for \link{ConditionalARFSampler} is a single \code{\link[arf:forge]{arf::forge()}} call per chunk of draws.
 
 \strong{Convergence and budget}: With \code{early_stopping = TRUE}, sampling stops once the largest SE,
 relative to the spread of the SAGE values (\code{max(se) / (max(phi) - min(phi))}), falls below
@@ -139,6 +149,7 @@ earlier releases and warns on every access.}
     \item \href{#method-SAGE-initialize}{\code{SAGE$new()}}
     \item \href{#method-SAGE-compute}{\code{SAGE$compute()}}
     \item \href{#method-SAGE-reset}{\code{SAGE$reset()}}
+    \item \href{#method-SAGE-value_function}{\code{SAGE$value_function()}}
     \item \href{#method-SAGE-convergence}{\code{SAGE$convergence()}}
     \item \href{#method-SAGE-plot_convergence}{\code{SAGE$plot_convergence()}}
     \item \href{#method-SAGE-clone}{\code{SAGE$clone()}}
@@ -171,7 +182,7 @@ earlier releases and warns on every access.}
   max_features = 12L,
   batch_size = 5000L,
   n_samples = 100L,
-  early_stopping = FALSE,
+  early_stopping = NULL,
   se_threshold = 0.025,
   min_permutations = 10L,
   check_interval = 1L
@@ -192,8 +203,8 @@ error.
 Their costs are comparable through \verb{$budget$n_rows}, the number of model rows predicted; see Details
 for why the kernel estimator's coalition evaluations are cheaper than the others'.
 \verb{$compute()} points out in a message (silenced by \code{xplain_opt(verbose = FALSE)}) when the sampling
-budget meets or exceeds the exact estimator's cost, since enumeration then removes the
-coalition-sampling error at no extra cost.}
+budget meets or exceeds the exact estimator's cost (for 3 to 12 features), since enumeration then
+removes the coalition-sampling error at no extra cost.}
       \item{\code{n_permutations}}{(\code{integer(1)}: \code{NULL}) Number of permutations for \code{estimator = "permutation"}.
 Each permutation evaluates one coalition per feature, so the cost is \code{1 + n_permutations * n_features}
 evaluated coalitions.
@@ -201,7 +212,8 @@ If unset, defaults to \code{10L}.}
       \item{\code{n_coalitions}}{(\code{integer(1)}: \code{NULL}) Number of paired coalition draws for \code{estimator = "kernel"}.
 Each draw evaluates a coalition and its complement on one test observation, so the cost is
 \code{2 + 2 * n_coalitions} evaluated coalitions.
-If unset, defaults to \code{2048L}.
+If unset, defaults to \code{65536L} (\code{2^16}), an upper bound under the default early stopping:
+games that converge need far fewer draws (about \code{1e4} to \code{1e5} in our calibration).
 Check whether the budget suffices with \verb{$convergence()} or \verb{$plot_convergence()}, or let
 \code{early_stopping} decide.}
       \item{\code{max_features}}{(\code{integer(1)}: \code{12L}) Cap on the number of features for \code{estimator = "exact"},
@@ -209,12 +221,23 @@ whose cost grows as \code{2^n_features}; construction aborts above it.}
       \item{\code{batch_size}}{(\code{integer(1)}: \code{5000L}) Maximum number of observations to process in a single prediction call.}
       \item{\code{n_samples}}{(\code{integer(1)}: \code{100L}) Number of samples to use for marginalizing out-of-coalition features.
 For \link{MarginalSAGE}, this is the number of marginal data samples ("background data" in other implementations).
-For \link{ConditionalSAGE}, this is the number of conditional samples per test instance retrieved from \code{sampler}.}
-      \item{\code{early_stopping}}{(\code{logical(1)}: \code{FALSE}) Whether to stop once the convergence criterion is met,
+For \link{ConditionalSAGE}, this is the number of conditional samples per test instance retrieved from \code{sampler}.
+Predictions are averaged over these samples before the loss is taken, so with a small value the loss also
+carries the prediction variance over the out-of-coalition features, divided by \code{n_samples} (exactly so for
+squared error).
+That variance is larger for smaller coalitions, so this biases the SAGE values themselves,
+equally for all estimators, not just their precision.}
+      \item{\code{early_stopping}}{(\code{logical(1)}: \code{NULL}) Whether to stop once the convergence criterion is met,
 rather than spending the full budget.
+If unset, \code{TRUE} for \code{estimator = "kernel"} (as in the reference Python \code{sage} package) and \code{FALSE}
+otherwise.
 Applies to the permutation and kernel estimators; setting it for \code{estimator = "exact"} is a warning.
 The budget then acts as an upper bound: if the criterion is not met within it, the values are
-returned with a warning and \verb{$budget} reports \code{converged = FALSE}.}
+returned with a warning and \verb{$budget} reports \code{converged = FALSE}.
+For \link{ConditionalSAGE}, the standard errors include the sampling error of the empty coalition's loss,
+which all draws of a run share and which does not shrink with the budget.
+A threshold below it cannot be met at any budget, only with a larger \code{n_samples}, and the warning
+says so.}
       \item{\code{se_threshold}}{(\code{numeric(1)}: \code{0.025}) Convergence threshold for relative standard error.
 Convergence is detected when the maximum relative SE across all features falls below this threshold.
 Relative SE is calculated as SE divided by the range of importance values (max - min),
@@ -257,14 +280,15 @@ Permutation estimator only.}
     \describe{
       \item{\code{store_backends}}{(\code{logical(1)}) Whether to store data backends.}
       \item{\code{batch_size}}{(\code{integer(1)}: \code{5000L}) Maximum number of observations to process in a single prediction call.}
-      \item{\code{early_stopping}}{(\code{logical(1)}: \code{FALSE}) Whether to check for convergence and stop early.}
-      \item{\code{se_threshold}}{(\code{numeric(1)}: \code{0.025}) Convergence threshold for relative standard error.
-SE is normalized by the range of importance values (max - min) to make convergence
-detection scale-invariant. Default \code{0.025} means convergence when relative SE < 2.5\%.}
-      \item{\code{min_permutations}}{(\code{integer(1)}: \code{10L}) Minimum permutations before checking convergence.}
-      \item{\code{check_interval}}{(\code{integer(1)}: \code{1L}) Check convergence every N permutations.
-The convergence arguments only apply to \code{estimator = "permutation"}; passing them for another
-estimator is a warning.}
+      \item{\code{early_stopping}}{(\code{logical(1)} | \code{NULL}) Whether to stop once the convergence criterion is met.
+Overrides the value set at construction, see there for the defaults.}
+      \item{\code{se_threshold}}{(\code{numeric(1)} | \code{NULL}) Convergence threshold for relative standard error, see
+construction.}
+      \item{\code{min_permutations}}{(\code{integer(1)} | \code{NULL}) Minimum permutations before checking convergence.}
+      \item{\code{check_interval}}{(\code{integer(1)} | \code{NULL}) Check convergence every N permutations.
+\code{early_stopping} and \code{se_threshold} apply to the permutation and kernel estimators,
+\code{min_permutations} and \code{check_interval} to the permutation estimator only.
+Passing one that the estimator ignores is a warning.}
     }
     \if{html}{\out{</div>}}
   }
@@ -280,6 +304,28 @@ estimator is a warning.}
     \if{html}{\out{<div class="r">}}
     \preformatted{SAGE$reset()}
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-SAGE-value_function"></a>}}
+\if{latex}{\out{\hypertarget{method-SAGE-value_function}{}}}
+\subsection{\code{SAGE$value_function()}}{
+  The SAGE value function \eqn{v(S)} on every evaluated coalition \eqn{S}, per resampling iteration:
+the test-set loss with the features outside \eqn{S} marginalized, relative to the empty coalition,
+so that \eqn{v(\emptyset) = 0} and the SAGE values are the Shapley values of \eqn{v}.
+Recorded by \code{estimator = "exact"}, which evaluates all \code{2^p} coalitions.
+The sampling estimators do not evaluate a fixed set of coalitions on the whole test set and record nothing.
+For \link{ConditionalSAGE}, each value carries the Monte Carlo error of the sampler's \code{n_samples} draws.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{SAGE$value_function()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A \code{\link[data.table:data.table]{data.table}} with columns \code{iter_rsmp}, \code{coalition} (list of feature
+names), \code{size} (number of features in the coalition), \code{loss} (test-set loss), and \code{value}, ordered by
+coalition within each iteration, or \code{NULL} before \verb{$compute()} and for the sampling estimators.
   }
 }
 

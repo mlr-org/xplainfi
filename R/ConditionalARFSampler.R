@@ -49,6 +49,9 @@ ConditionalARFSampler = R6Class(
     arf_model = NULL,
     #' @field psi Distribution parameters estimated from by [arf::forde].
     psi = NULL,
+    #' @field psi_unbounded Distribution parameters with infinite outer leaf bounds, used to sample evidence
+    #'   rows that fall outside every bounded leaf. `NULL` if `finite_bounds = "no"`.
+    psi_unbounded = NULL,
 
     #' @description
     #' Creates a new instance of the ConditionalARFSampler class.
@@ -58,8 +61,13 @@ ConditionalARFSampler = R6Class(
     #' @param num_trees (`integer(1)`: `10L`) Number of trees for ARF. Passed to [arf::adversarial_rf].
     #' @param min_node_size (`integer(1)`: `20L`) Minimum node size for ARF. Passed to [arf::adversarial_rf] and in turn to [ranger::ranger].
     #'   This is increased to 20 to mitigate overfitting.
-    #' @param finite_bounds (`character(1)`: `"no"`) How to handle variable bounds. Passed to [arf::forde]. Default is `"no"` for compatibility. `"local"` may improve extrapolation but can cause issues with some data.
-    #' @param epsilon (`numeric(1)`: `0`) Slack parameter for when `finite_bounds != "no"`. Passed to [arf::forde].
+    #' @param finite_bounds (`character(1)`: `"local"`) How to handle variable bounds. Passed to [arf::forde].
+    #'   `"local"` bounds the outer leaves by their empirical extrema, so conditional draws stay on the data
+    #'   manifold instead of extrapolating (Blesch et al., 2025).
+    #'   An evidence row outside every bounded leaf (e.g. new data beyond the training range) is sampled from
+    #'   the unbounded leaves instead of from a random leaf, which would be a marginal draw.
+    #' @param epsilon (`numeric(1)`: `1e-3`) Slack parameter for when `finite_bounds != "no"`. Passed to
+    #'   [arf::forde]. It widens the empirical bounds so that rows on a leaf's boundary still match it.
     #' @param round (`logical(1)`: `TRUE`) Whether to round continuous variables back to their original precision in sampling. Can be overridden in `$sample()` calls.
     #' @param stepsize (`numeric(1)`: `0`) Number of rows of evidence to process at a time when `parallel` is `TRUE`. Default (`0`) spreads evidence evenly over registered workers. Can be overridden in `$sample()` calls.
     #' @param verbose (`logical(1)`: `FALSE`) Whether to print progress messages. Default is `FALSE` (arf's default is `TRUE`). Can be overridden in `$sample()` calls.
@@ -70,8 +78,8 @@ ConditionalARFSampler = R6Class(
       conditioning_set = NULL,
       num_trees = 10L,
       min_node_size = 20L,
-      finite_bounds = "no",
-      epsilon = 1e-15,
+      finite_bounds = "local",
+      epsilon = 1e-3,
       round = TRUE,
       stepsize = 0,
       verbose = FALSE,
@@ -96,8 +104,8 @@ ConditionalARFSampler = R6Class(
           # Model fitting parameters (used only during initialization)
           num_trees = paradox::p_int(lower = 1L, default = 10L),
           min_node_size = paradox::p_int(lower = 1L, default = 20L),
-          finite_bounds = paradox::p_fct(c("no", "local", "global"), default = "no"),
-          epsilon = paradox::p_dbl(lower = 0, default = 1e-15)
+          finite_bounds = paradox::p_fct(c("no", "local", "global"), default = "local"),
+          epsilon = paradox::p_dbl(lower = 0, default = 1e-3)
         )
       )
 
@@ -189,6 +197,62 @@ ConditionalARFSampler = R6Class(
         verbose = verbose,
         parallel = parallel
       )
+    },
+
+    #' @description
+    #' Sample from external data with a row-specific conditioning set, see [ConditionalSampler].
+    #' Rows with a non-empty conditioning set go through a single [arf::forge()] call, with each row's resampled
+    #' features passed as missing evidence. Rows with an empty conditioning set are drawn marginally in one further call.
+    #' @param newdata ([`data.table`][data.table::data.table]) External data to use.
+    #' @param mask (`logical` matrix) One row per row of `newdata` and one named column per feature.
+    #' @param samples_per_row (`integer(1)`: `1L`) Number of independent samples per input row.
+    #' @return [data.table][data.table::data.table] with `samples_per_row * nrow(newdata)` rows in draw-major order.
+    sample_masked = function(newdata, mask, samples_per_row = 1L) {
+      newdata = as.data.table(newdata)
+      checkmate::assert_matrix(mask, mode = "logical", any.missing = FALSE, nrows = nrow(newdata), col.names = "unique")
+      checkmate::assert_subset(colnames(mask), self$task$feature_names)
+      checkmate::assert_count(samples_per_row, positive = TRUE)
+
+      n = nrow(newdata)
+      features = colnames(mask)
+      empty = rowSums(mask) == 0L
+      parts = list()
+      positions = list()
+      # Draw-major position of (row, draw) pairs among all n * samples_per_row output rows.
+      draw_major = function(idx) {
+        rep(idx, times = samples_per_row) + rep((seq_len(samples_per_row) - 1L) * n, each = length(idx))
+      }
+
+      if (any(!empty)) {
+        idx = which(!empty)
+        # Only in-mask features are evidence, matching `conditioning_set = coalition` in `$sample_newdata()`.
+        evidence = newdata[idx, .SD, .SDcols = features]
+        for (j in seq_along(features)) {
+          set(evidence, i = which(!mask[idx, j]), j = features[j], value = NA)
+        }
+        parts[[length(parts) + 1L]] = private$.forge(evidence, n_synth = samples_per_row)
+        positions[[length(positions) + 1L]] = draw_major(idx)
+      }
+      if (any(empty)) {
+        # forge needs at least one evidence column per row, so these rows get marginal draws, which are exchangeable.
+        idx = which(empty)
+        parts[[length(parts) + 1L]] = private$.forge(NULL, n_synth = length(idx) * samples_per_row)
+        positions[[length(positions) + 1L]] = draw_major(idx)
+      }
+      synthetic = rbindlist(parts, use.names = TRUE)[order(unlist(positions))]
+
+      out = newdata[rep.int(seq_len(n), times = samples_per_row)]
+      for (j in seq_along(features)) {
+        resample = which(rep(!mask[, j], times = samples_per_row))
+        if (length(resample) > 0L) {
+          # Unrounded draws of an integer feature are doubles, as in `$sample_newdata()`.
+          if (is.integer(out[[features[j]]]) && is.double(synthetic[[features[j]]])) {
+            set(out, j = features[j], value = as.double(out[[features[j]]]))
+          }
+          set(out, i = resample, j = features[j], value = synthetic[[features[j]]][resample])
+        }
+      }
+      out[, .SD, .SDcols = c(self$task$target_names, self$task$feature_names)]
     }
   ),
   private = list(
@@ -219,6 +283,9 @@ ConditionalARFSampler = R6Class(
         epsilon = pv$epsilon,
         parallel = pv$parallel
       )
+      self$psi_unbounded = if (pv$finite_bounds != "no") {
+        arf::forde(arf = self$arf_model, x = x, finite_bounds = "no", parallel = pv$parallel)
+      }
       invisible(NULL)
     },
 
@@ -234,20 +301,6 @@ ConditionalARFSampler = R6Class(
       verbose = NULL,
       parallel = NULL
     ) {
-      round = resolve_param(round, self$param_set$values$round, TRUE)
-      stepsize = resolve_param(stepsize, self$param_set$values$stepsize, 0)
-      verbose = resolve_param(verbose, self$param_set$values$verbose, FALSE)
-      parallel = resolve_param(parallel, self$param_set$values$parallel, FALSE)
-
-      if (parallel && (!foreach::getDoParRegistered() || foreach::getDoParName() == "doSEQ")) {
-        cli::cli_abort(c(
-          x = "{.code parallel = TRUE} but no parallel backend is registered.",
-          i = "This can happen when a sampler saved with {.fun saveRDS} is loaded in a new session.",
-          i = "Register a backend first, e.g. {.code doParallel::registerDoParallel(cores = 4)}",
-          i = "Or set {.code parallel = FALSE} in the {.fun $sample} call."
-        ))
-      }
-
       n = nrow(data)
 
       if (length(conditioning_set) == 0) {
@@ -262,21 +315,8 @@ ConditionalARFSampler = R6Class(
         # marginal draws so every (instance, draw) pair gets its own sample, so request
         # the full count up front; no reshape needed since marginal draws are
         # exchangeable across instances.
-        synthetic = arf::forge(
-          params = self$psi,
-          n_synth = n * samples_per_row,
-          evidence = NULL,
-          evidence_row_mode = "separate",
-          round = round,
-          sample_NAs = FALSE,
-          nomatch = "force",
-          verbose = verbose,
-          stepsize = stepsize,
-          parallel = parallel
-        )
+        synthetic = private$.forge(NULL, n * samples_per_row, round, stepsize, verbose, parallel)
       } else {
-        evidence = data[, .SD, .SDcols = conditioning_set]
-
         if (xplain_opt("debug")) {
           cli::cli_inform(c(
             i = "Feature is {.val {feature}}",
@@ -284,32 +324,69 @@ ConditionalARFSampler = R6Class(
             i = "samples_per_row = {.val {samples_per_row}}"
           ))
         }
-
-        synthetic = arf::forge(
-          params = self$psi,
-          n_synth = samples_per_row,
-          evidence = evidence,
-          evidence_row_mode = "separate",
-          round = round,
-          sample_NAs = FALSE,
-          nomatch = "force",
-          verbose = verbose,
-          stepsize = stepsize,
-          parallel = parallel
-        )
-
-        if (samples_per_row > 1L) {
-          # arf returns evidence-major: e1d1, e1d2, ..., e1dk, e2d1, ..., endk
-          # we want draw-major: e1d1, e2d1, ..., end1, e1d2, ..., endk
-          draw_idx = ((seq_len(n * samples_per_row) - 1L) %% samples_per_row) + 1L
-          synthetic = synthetic[order(draw_idx)]
-        }
+        evidence = data[, .SD, .SDcols = conditioning_set]
+        synthetic = private$.forge(evidence, samples_per_row, round, stepsize, verbose, parallel)
       }
 
       out = data[rep.int(seq_len(.N), times = samples_per_row)]
       out[, (feature) := synthetic[, .SD, .SDcols = feature]]
 
       out[, .SD, .SDcols = c(self$task$target_names, self$task$feature_names)]
+    },
+
+    # Single entry point to arf::forge(): resolves call-level overrides against the param set,
+    # guards the parallel backend, and returns draws in the sampler's draw-major order.
+    .forge = function(evidence, n_synth, round = NULL, stepsize = NULL, verbose = NULL, parallel = NULL) {
+      parallel = resolve_param(parallel, self$param_set$values$parallel, FALSE)
+      if (parallel && (!foreach::getDoParRegistered() || foreach::getDoParName() == "doSEQ")) {
+        cli::cli_abort(c(
+          x = "{.code parallel = TRUE} but no parallel backend is registered.",
+          i = "This can happen when a sampler saved with {.fun saveRDS} is loaded in a new session.",
+          i = "Register a backend first, e.g. {.code doParallel::registerDoParallel(cores = 4)}",
+          i = "Or set {.code parallel = FALSE} in the {.fun $sample} call."
+        ))
+      }
+
+      forge = function(psi, evidence, nomatch) {
+        arf::forge(
+          params = psi,
+          n_synth = n_synth,
+          evidence = evidence,
+          evidence_row_mode = "separate",
+          round = resolve_param(round, self$param_set$values$round, TRUE),
+          sample_NAs = FALSE,
+          nomatch = nomatch,
+          verbose = resolve_param(verbose, self$param_set$values$verbose, FALSE),
+          stepsize = resolve_param(stepsize, self$param_set$values$stepsize, 0),
+          parallel = parallel
+        )
+      }
+
+      if (is.null(evidence) || is.null(self$psi_unbounded)) {
+        synthetic = forge(self$psi, evidence, nomatch = "force")
+      } else {
+        # With finite bounds, a row outside every leaf would be forced onto a random leaf, i.e.
+        # drawn marginally. The unbounded leaves always contain it, so draw those rows from them.
+        synthetic = forge(self$psi, evidence, nomatch = "na")
+        # Evidence-major, and only unmatched rows have NAs: draws of row i are (i - 1) * n_synth + 1:n_synth.
+        first = synthetic[seq(1L, by = n_synth, length.out = nrow(evidence))]
+        miss = which(rowSums(is.na(first)) > 0L)
+        if (length(miss) > 0L) {
+          if (xplain_opt("debug")) {
+            cli::cli_alert_info("{length(miss)} evidence row{?s} outside the bounded leaves, using unbounded leaves")
+          }
+          fill = forge(self$psi_unbounded, evidence[miss], nomatch = "force")
+          target = rep((miss - 1L) * n_synth, each = n_synth) + seq_len(n_synth)
+          synthetic[target, (names(fill)) := fill]
+        }
+      }
+
+      if (!is.null(evidence) && n_synth > 1L) {
+        # arf returns evidence-major: e1d1, e1d2, ..., e1dk, e2d1, ..., endk
+        # we want draw-major: e1d1, e2d1, ..., end1, e1d2, ..., endk
+        synthetic = synthetic[order(rep(seq_len(n_synth), times = nrow(evidence)))]
+      }
+      synthetic
     }
   )
 )

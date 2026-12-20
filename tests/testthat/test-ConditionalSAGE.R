@@ -347,3 +347,36 @@ test_that("ConditionalSAGE noise feature receives ~0 importance with ARFSampler"
   expect_equal(imp$feature, expected_features)
   expect_equal(imp$importance, expected_importance, tolerance = 0.5)
 })
+
+test_that("ConditionalSAGE permutation SEs do not depend on check_interval", {
+  task = sim_dgp_correlated(n = 90)
+  run = function(check_interval) {
+    set.seed(2207)
+    sage = ConditionalSAGE$new(
+      task,
+      lrn("regr.rpart"),
+      sampler = ConditionalGaussianSampler$new(task),
+      n_samples = 2L,
+      n_permutations = 30L,
+      check_interval = check_interval
+    )
+    sage$compute()
+    sage$convergence()
+  }
+  expect_equal(run(30L), run(1L))
+})
+
+test_that("SAGE supports binary probability measures", {
+  set.seed(5310)
+  task = tgen("2dnormals")$generate(n = 100)
+  sage = ConditionalSAGE$new(
+    task,
+    lrn("classif.rpart", predict_type = "prob"),
+    msr("classif.bbrier"),
+    sampler = ConditionalGaussianSampler$new(task),
+    estimator = "exact",
+    n_samples = 2L
+  )
+  sage$compute()
+  expect_importance_dt(sage$importance(), features = task$feature_names)
+})
