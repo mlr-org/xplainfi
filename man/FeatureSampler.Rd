@@ -21,12 +21,20 @@ Will be checked against the provided \link[mlr3:Task]{mlr3::Task} to ensure comp
   }
   \if{html}{\out{</div>}}
 }
+\section{Active bindings}{
+  \if{html}{\out{<div class="r6-active-bindings">}}
+  \describe{
+    \item{\code{fit_row_ids}}{(\code{integer()}) Row IDs of the stored task the sampler is fitted on, see \verb{$fit()}.}
+  }
+  \if{html}{\out{</div>}}
+}
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-FeatureSampler-initialize}{\code{FeatureSampler$new()}}
     \item \href{#method-FeatureSampler-sample}{\code{FeatureSampler$sample()}}
     \item \href{#method-FeatureSampler-sample_newdata}{\code{FeatureSampler$sample_newdata()}}
+    \item \href{#method-FeatureSampler-fit}{\code{FeatureSampler$fit()}}
     \item \href{#method-FeatureSampler-print}{\code{FeatureSampler$print()}}
     \item \href{#method-FeatureSampler-clone}{\code{FeatureSampler$clone()}}
   }
@@ -96,6 +104,34 @@ order: rows \verb{1..n} are draw 1 across all input rows in order, rows \verb{n+
 rows in draw-major order.}
     }
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-FeatureSampler-fit"></a>}}
+\if{latex}{\out{\hypertarget{method-FeatureSampler-fit}{}}}
+\subsection{\code{FeatureSampler$fit()}}{
+  Fit the sampler to a subset of the stored task's rows, replacing the fit on all rows made at
+construction.
+Sampling still looks up \code{row_ids} in the whole task, so rows outside the fit (e.g. test rows) can be
+sampled for without being part of the fit.
+\link{CFI} and \link{RFI} use this with \code{refit_sampler = TRUE} to fit a copy of the sampler on the training rows of
+each resampling iteration.
+Samplers without a fitted model (the marginal samplers) only record the rows.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{FeatureSampler$fit(row_ids = NULL)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{row_ids}}{(\code{integer()} | \code{NULL}) Row IDs of the stored task to fit on, or \code{NULL} for all rows.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The sampler, invisibly.
   }
 }
 

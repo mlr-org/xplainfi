@@ -64,6 +64,28 @@ FeatureSampler = R6Class(
     },
 
     #' @description
+    #' Fit the sampler to a subset of the stored task's rows, replacing the fit on all rows made at
+    #' construction.
+    #' Sampling still looks up `row_ids` in the whole task, so rows outside the fit (e.g. test rows) can be
+    #' sampled for without being part of the fit.
+    #' [CFI] and [RFI] use this with `refit_sampler = TRUE` to fit a copy of the sampler on the training rows of
+    #' each resampling iteration.
+    #' Samplers without a fitted model (the marginal samplers) only record the rows.
+    #' @param row_ids (`integer()` | `NULL`) Row IDs of the stored task to fit on, or `NULL` for all rows.
+    #' @return The sampler, invisibly.
+    fit = function(row_ids = NULL) {
+      if (!is.null(row_ids)) {
+        row_ids = checkmate::assert_integerish(row_ids, min.len = 1L, any.missing = FALSE, unique = TRUE)
+        if (!checkmate::test_subset(row_ids, self$task$row_ids)) {
+          cli::cli_abort("{.arg row_ids} must be row IDs of the stored {.cls Task}.")
+        }
+      }
+      private$.fit_rows = row_ids
+      private$.fit()
+      invisible(self)
+    },
+
+    #' @description
     #' Print sampler
     #'
     #' @param ... Ignored.
@@ -74,10 +96,35 @@ FeatureSampler = R6Class(
         "Task: {.val {self$task$id}} ({.strong {self$task$nrow}x{self$task$n_features}})"
       )
       cli::cli_li("Supported feature type{?s}: {.val {self$feature_types}}")
+      if (!is.null(private$.fit_rows)) {
+        cli::cli_li("Fitted on {.strong {length(private$.fit_rows)}} of {.strong {self$task$nrow}} rows")
+      }
       cli::cli_end()
     }
   ),
+  active = list(
+    #' @field fit_row_ids (`integer()`) Row IDs of the stored task the sampler is fitted on, see `$fit()`.
+    fit_row_ids = function(rhs) {
+      if (!missing(rhs)) {
+        cli::cli_abort("{.field fit_row_ids} is read-only, use {.code $fit()}.")
+      }
+      private$.fit_rows %??% self$task$row_ids
+    }
+  ),
   private = list(
+    .fit_rows = NULL,
+
+    # Refit on `private$.fit_rows`. Samplers that read the data at sampling time only need
+    # `.training_data()`, samplers that fit a model at construction override this.
+    .fit = function() {
+      invisible(NULL)
+    },
+
+    # Feature data the sampler is fitted on: the rows set by `$fit()`, all task rows by default.
+    .training_data = function(cols = self$task$feature_names) {
+      self$task$data(rows = private$.fit_rows, cols = cols)
+    },
+
     .get_task_data_by_row_id = function(row_ids) {
       if (!checkmate::test_subset(row_ids, self$task$row_ids)) {
         cli::cli_abort(c(

@@ -44,6 +44,7 @@ delegating to private \code{.sample_marginal()} which subclasses must implement.
 }
 \if{html}{\out{<details open><summary>Inherited methods</summary>
 <ul>
+  <li><span class="pkg-link" data-pkg="xplainfi" data-topic="FeatureSampler" data-id="fit"><a href='../../xplainfi/html/FeatureSampler.html#method-FeatureSampler-fit'><code>FeatureSampler$fit()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="xplainfi" data-topic="FeatureSampler" data-id="initialize"><a href='../../xplainfi/html/FeatureSampler.html#method-FeatureSampler-initialize'><code>FeatureSampler$initialize()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="xplainfi" data-topic="FeatureSampler" data-id="print"><a href='../../xplainfi/html/FeatureSampler.html#method-FeatureSampler-print'><code>FeatureSampler$print()</code></a></span></li>
 </ul>

@@ -70,19 +70,19 @@ ConditionalGaussianSampler = R6Class(
     #' @param conditioning_set (`character` | `NULL`) Default conditioning set to use in `$sample()`.
     initialize = function(task, conditioning_set = NULL) {
       super$initialize(task, conditioning_set = conditioning_set)
-
-      # Extract feature data as matrix
-      X = as.matrix(self$task$data(cols = self$task$feature_names))
-
-      # Estimate mean and covariance
-      self$mu = colMeans(X)
-      self$sigma = stats::cov(X)
-
+      private$.fit()
       self$label = "Gaussian Conditional Sampler"
     }
   ),
 
   private = list(
+    .fit = function() {
+      X = as.matrix(private$.training_data())
+      self$mu = colMeans(X)
+      self$sigma = stats::cov(X)
+      invisible(NULL)
+    },
+
     # Core sampling logic implementing conditional Gaussian sampling
     .sample_conditional = function(data, feature, conditioning_set, samples_per_row = 1L, ...) {
       # Marginal case (no conditioning): identical mean for every row, just stack draws.

@@ -141,6 +141,18 @@ KnockoffSampler = R6Class(
       setcolorder(out, self$task$feature_names)
       out[, .SD, .SDcols = c(self$task$target_names, self$task$feature_names)]
     }
+  ),
+  private = list(
+    # Knockoffs are generated jointly for all rows at construction, there is no model to fit on a subset.
+    .fit = function() {
+      if (!is.null(private$.fit_rows)) {
+        cli::cli_abort(c(
+          x = "{.cls {class(self)[[1L]]}} cannot be fitted on a subset of rows.",
+          i = "Knockoffs are generated for all rows of the task at construction."
+        ))
+      }
+      invisible(NULL)
+    }
   )
 )
 

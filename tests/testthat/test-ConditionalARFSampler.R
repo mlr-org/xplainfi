@@ -224,6 +224,24 @@ test_that("ConditionalARFSampler calls arf::forge with n_synth > 1, not duplicat
   expect_equal(forge_calls[[1L]]$nrow_evidence, 10L)
 })
 
+test_that("ConditionalARFSampler refits on a subset of rows", {
+  skip_if_not_installed("arf")
+  set.seed(6127)
+  task = sim_dgp_correlated(n = 80)
+  sampler = ConditionalARFSampler$new(task, verbose = FALSE)
+  psi_all = sampler$psi
+  unbounded_all = sampler$psi_unbounded
+  sampler$fit(1:50)
+  expect_identical(sampler$fit_row_ids, 1:50)
+  expect_false(identical(sampler$psi, psi_all))
+  # The out-of-range fallback must be refitted too, not left on all rows.
+  expect_false(identical(sampler$psi_unbounded, unbounded_all))
+  out = sampler$sample("x1", row_ids = 51:80, conditioning_set = "x2")
+  expect_identical(nrow(out), 30L)
+  expect_false(anyNA(out$x1))
+})
+
+
 test_that("ConditionalARFSampler sample_masked conditions each row on its own mask in one forge call", {
   skip_if_not_installed("arf")
   set.seed(6043)

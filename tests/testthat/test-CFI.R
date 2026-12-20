@@ -426,3 +426,35 @@ test_that("CFI with CPI warning on problematic resampling", {
   cfi_holdout$compute()
   expect_silent(cfi_holdout$importance(ci_method = "cpi"))
 })
+
+test_that("CFI with refit_sampler fits a sampler copy per resampling iteration", {
+  set.seed(9034)
+  task = sim_dgp_correlated(n = 90)
+  sampler = ConditionalKNNSampler$new(task, k = 3L)
+  cfi = CFI$new(
+    task,
+    lrn("regr.rpart"),
+    resampling = rsmp("cv", folds = 3L),
+    sampler = sampler,
+    n_repeats = 2L,
+    refit_sampler = TRUE
+  )
+  cfi$compute()
+  expect_importance_dt(cfi$importance(), features = cfi$features)
+  # The sampler passed in stays fitted on all rows.
+  expect_identical(sampler$fit_row_ids, task$row_ids)
+  expect_true(cfi$param_set$values$refit_sampler)
+
+  # Without refitting, kNN draws for a test row include its own value; with refitting they cannot.
+  own_value_share = function(refit) {
+    s = ConditionalKNNSampler$new(task, k = 3L)
+    test = cfi$resampling$test_set(1L)
+    if (refit) {
+      s$fit(cfi$resampling$train_set(1L))
+    }
+    out = s$sample("x1", row_ids = test, conditioning_set = setdiff(task$feature_names, "x1"), samples_per_row = 10L)
+    mean(out$x1 == rep(task$data(rows = test)$x1, times = 10L))
+  }
+  expect_gt(own_value_share(FALSE), 0.1)
+  expect_identical(own_value_share(TRUE), 0)
+})

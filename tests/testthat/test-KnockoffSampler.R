@@ -350,3 +350,11 @@ test_that("KnockoffSampler warns and samples with replacement when samples_per_r
   )
   expect_equal(nrow(out), 20L * 5L)
 })
+
+test_that("KnockoffSampler cannot be fitted on a subset of rows", {
+  skip_if_not_installed("knockoff")
+  task = sim_dgp_correlated(n = 50)
+  sampler = KnockoffGaussianSampler$new(task)
+  expect_error(sampler$fit(1:20), "cannot be fitted on a subset")
+  expect_error(CFI$new(task, lrn("regr.rpart"), sampler = sampler, refit_sampler = TRUE), "not available")
+})
