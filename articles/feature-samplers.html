@@ -442,15 +442,15 @@ large data)</li>
 <span><span class="co">#&gt;     original_island sampled_island bill_length body_mass</span></span>
 <span><span class="co">#&gt;              &lt;fctr&gt;         &lt;fctr&gt;       &lt;num&gt;     &lt;int&gt;</span></span>
 <span><span class="co">#&gt;  1:       Torgersen         Biscoe        39.1      3750</span></span>
-<span><span class="co">#&gt;  2:       Torgersen         Biscoe        39.5      3800</span></span>
+<span><span class="co">#&gt;  2:       Torgersen          Dream        39.5      3800</span></span>
 <span><span class="co">#&gt;  3:       Torgersen      Torgersen        40.3      3250</span></span>
-<span><span class="co">#&gt;  4:       Torgersen      Torgersen          NA        NA</span></span>
-<span><span class="co">#&gt;  5:       Torgersen          Dream        36.7      3450</span></span>
-<span><span class="co">#&gt;  6:       Torgersen      Torgersen        39.3      3650</span></span>
-<span><span class="co">#&gt;  7:       Torgersen      Torgersen        38.9      3625</span></span>
-<span><span class="co">#&gt;  8:       Torgersen         Biscoe        39.2      4675</span></span>
-<span><span class="co">#&gt;  9:       Torgersen      Torgersen        34.1      3475</span></span>
-<span><span class="co">#&gt; 10:       Torgersen      Torgersen        42.0      4250</span></span></code></pre></div>
+<span><span class="co">#&gt;  4:       Torgersen         Biscoe          NA        NA</span></span>
+<span><span class="co">#&gt;  5:       Torgersen         Biscoe        36.7      3450</span></span>
+<span><span class="co">#&gt;  6:       Torgersen         Biscoe        39.3      3650</span></span>
+<span><span class="co">#&gt;  7:       Torgersen          Dream        38.9      3625</span></span>
+<span><span class="co">#&gt;  8:       Torgersen          Dream        39.2      4675</span></span>
+<span><span class="co">#&gt;  9:       Torgersen         Biscoe        34.1      3475</span></span>
+<span><span class="co">#&gt; 10:       Torgersen          Dream        42.0      4250</span></span></code></pre></div>
 <p><strong>Use in CFI</strong>: ConditionalARFSampler is the default for
 Conditional Feature Importance since it can be used with any task,
 unlike other samplers.</p>
@@ -492,16 +492,16 @@ features)</li>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt;        island original sampled</span></span>
 <span><span class="co">#&gt;        &lt;fctr&gt;    &lt;num&gt;   &lt;num&gt;</span></span>
-<span><span class="co">#&gt;  1: Torgersen     39.1    42.5</span></span>
-<span><span class="co">#&gt;  2: Torgersen     39.5    46.0</span></span>
-<span><span class="co">#&gt;  3: Torgersen     40.3    39.5</span></span>
-<span><span class="co">#&gt;  4: Torgersen       NA    35.2</span></span>
-<span><span class="co">#&gt;  5: Torgersen     36.7    38.5</span></span>
-<span><span class="co">#&gt;  6: Torgersen     39.3    41.4</span></span>
-<span><span class="co">#&gt;  7: Torgersen     38.9    42.0</span></span>
-<span><span class="co">#&gt;  8: Torgersen     39.2    34.6</span></span>
-<span><span class="co">#&gt;  9: Torgersen     34.1    42.1</span></span>
-<span><span class="co">#&gt; 10: Torgersen     42.0    42.5</span></span></code></pre></div>
+<span><span class="co">#&gt;  1: Torgersen     39.1    33.5</span></span>
+<span><span class="co">#&gt;  2: Torgersen     39.5    43.1</span></span>
+<span><span class="co">#&gt;  3: Torgersen     40.3    35.7</span></span>
+<span><span class="co">#&gt;  4: Torgersen       NA    39.7</span></span>
+<span><span class="co">#&gt;  5: Torgersen     36.7    37.2</span></span>
+<span><span class="co">#&gt;  6: Torgersen     39.3    42.5</span></span>
+<span><span class="co">#&gt;  7: Torgersen     38.9    46.0</span></span>
+<span><span class="co">#&gt;  8: Torgersen     39.2    39.5</span></span>
+<span><span class="co">#&gt;  9: Torgersen     34.1    35.2</span></span>
+<span><span class="co">#&gt; 10: Torgersen     42.0    38.5</span></span></code></pre></div>
 <p>The ctree sampler partitions observations based on the conditioning
 features and samples from within the same partition (terminal node).</p>
 </div>
@@ -559,10 +559,10 @@ categorical (factor, ordered, logical)</li>
 <span><span class="co">#&gt;            x2         x3 original_x1 sampled_x1</span></span>
 <span><span class="co">#&gt;         &lt;num&gt;      &lt;num&gt;       &lt;num&gt;      &lt;num&gt;</span></span>
 <span><span class="co">#&gt; 1: -0.5272128  1.7361110  -1.0506838 -0.2194175</span></span>
-<span><span class="co">#&gt; 2: -1.2991235 -0.8452478  -2.0680921 -0.4885356</span></span>
-<span><span class="co">#&gt; 3:  1.3031674 -0.9615715   1.1365600 -0.3417506</span></span>
-<span><span class="co">#&gt; 4: -1.1771093  1.0174911  -1.6750075 -1.6750075</span></span>
-<span><span class="co">#&gt; 5: -0.3692326 -1.4960537  -0.3570559 -0.3570559</span></span></code></pre></div>
+<span><span class="co">#&gt; 2: -1.2991235 -0.8452478  -2.0680921 -1.0785733</span></span>
+<span><span class="co">#&gt; 3:  1.3031674 -0.9615715   1.1365600  1.1365600</span></span>
+<span><span class="co">#&gt; 4: -1.1771093  1.0174911  -1.6750075 -0.5345132</span></span>
+<span><span class="co">#&gt; 5: -0.3692326 -1.4960537  -0.3570559  1.0177799</span></span></code></pre></div>
 </div>
 <div class="section level4">
 <h4 id="example-2-mixed-type-conditioning-gower-distance">Example 2: Mixed-type conditioning (Gower distance)<a class="anchor" aria-label="anchor" href="#example-2-mixed-type-conditioning-gower-distance"></a>
@@ -589,9 +589,9 @@ categorical (factor, ordered, logical)</li>
 <span><span class="co">#&gt;       &lt;fctr&gt;     &lt;int&gt;         &lt;num&gt;        &lt;num&gt;</span></span>
 <span><span class="co">#&gt; 1: Torgersen      3750          39.1         37.3</span></span>
 <span><span class="co">#&gt; 2: Torgersen      3800          39.5         39.5</span></span>
-<span><span class="co">#&gt; 3: Torgersen      3250          40.3         38.8</span></span>
-<span><span class="co">#&gt; 4: Torgersen        NA            NA         44.1</span></span>
-<span><span class="co">#&gt; 5: Torgersen      3450          36.7         34.1</span></span></code></pre></div>
+<span><span class="co">#&gt; 3: Torgersen      3250          40.3           NA</span></span>
+<span><span class="co">#&gt; 4: Torgersen        NA            NA         43.1</span></span>
+<span><span class="co">#&gt; 5: Torgersen      3450          36.7         36.7</span></span></code></pre></div>
 <p>The kNN sampler finds the k most similar observations (based on
 conditioning features) and samples from their feature values. The
 distance metric is chosen automatically based on feature types.</p>
@@ -642,11 +642,11 @@ general importance</li>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt;    x1_original x1_knockoff x2_original x2_knockoff</span></span>
 <span><span class="co">#&gt;          &lt;num&gt;       &lt;num&gt;       &lt;num&gt;       &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:  -1.0506838  -0.7513172  -0.5272128   -1.433181</span></span>
-<span><span class="co">#&gt; 2:  -2.0680921  -0.6129308  -1.2991235   -1.183605</span></span>
-<span><span class="co">#&gt; 3:   1.1365600   1.6247546   1.3031674    1.642699</span></span>
-<span><span class="co">#&gt; 4:  -1.6750075  -0.8129150  -1.1771093   -1.450024</span></span>
-<span><span class="co">#&gt; 5:  -0.3570559  -1.2109496  -0.3692326   -1.074235</span></span></code></pre></div>
+<span><span class="co">#&gt; 1:  -1.0506838  -0.2951451  -0.5272128  -0.9604801</span></span>
+<span><span class="co">#&gt; 2:  -2.0680921  -1.9685832  -1.2991235  -2.6572918</span></span>
+<span><span class="co">#&gt; 3:   1.1365600   1.6336655   1.3031674   1.6434263</span></span>
+<span><span class="co">#&gt; 4:  -1.6750075  -0.8364779  -1.1771093  -1.5229923</span></span>
+<span><span class="co">#&gt; 5:  -0.3570559  -0.7763726  -0.3692326  -0.6485956</span></span></code></pre></div>
 <p>Key properties of knockoffs:</p>
 <ul>
 <li>Different values but similar statistical properties</li>

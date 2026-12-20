@@ -121,11 +121,11 @@ marginal_sage = MarginalSAGE$new(
 
 # Compute SAGE values
 marginal_sage$compute(batch_size = 5000L)
-#> ℹ The permutation estimator will evaluate 61 coalitions, at least as many as
-#>   enumerating all 16 (2^4) coalitions.
+#> ℹ The permutation estimator will make 20,313 (observation, coalition)
+#>   evaluations, at least the 5,328 needed to enumerate all 2^4 coalitions on 333
+#>   test observations.
 #> ℹ `estimator = "exact"` computes SAGE values without coalition-sampling error
-#>   at the same or lower cost (for <ConditionalSAGE>, oversampling can still be
-#>   deliberate; see the `estimator` docs).
+#>   at the same or lower cost.
 ```
 
 Let’s visualize the results:
@@ -210,8 +210,15 @@ instead of `n_test * n_samples`, and the budget `n_coalitions` (paired
 draws, each evaluating a coalition and its complement) is
 correspondingly large. This requires a measure with an observation-wise
 loss (`"obs_loss"` in `measure$properties`, e.g. `regr.mse` or
-`classif.logloss`, but not `classif.auc`), and it is currently available
-for `MarginalSAGE` only.
+`classif.logloss`, but not `classif.auc`). It is available for both
+`MarginalSAGE` and `ConditionalSAGE`.
+
+Because a single observation carries much of the loss variability of the
+whole test set, the kernel estimator typically needs on the order of
+`1e4` to `1e5` draws, and it stops early by default
+(`early_stopping = TRUE`, as in the Python `sage` package).
+`n_coalitions` (default `2^16`) is then a cap rather than a planned
+cost.
 
 ``` r
 
@@ -221,22 +228,29 @@ kernel_sage = MarginalSAGE$new(
     measure = measure,
     resampling = resampling,
     estimator = "kernel",
-    n_coalitions = 4096L,
     n_samples = 50L
 )
 kernel_sage$compute()
+#> ℹ The kernel estimator may stop early, but its budget allows 131,738
+#>   (observation, coalition) evaluations, at least the 5,328 needed to enumerate
+#>   all 2^4 coalitions on 333 test observations.
+#> ℹ `estimator = "exact"` computes SAGE values without coalition-sampling error
+#>   at no more than the cost of this budget.
+#> ✔ SAGE converged after 4096 coalition draws
+#> ℹ Maximum relative SE: 0.0245 (threshold: 0.025)
+#> ℹ Saved 61440 coalition draws
 kernel_sage$importance()
 #> Key: <feature>
-#>    feature  importance
-#>     <char>       <num>
-#> 1:      x1  3.70660937
-#> 2:      x2  0.01462180
-#> 3:      x3  0.95851217
-#> 4:      x4 -0.03940827
+#>    feature importance
+#>     <char>      <num>
+#> 1:      x1 3.65331216
+#> 2:      x2 0.03431647
+#> 3:      x3 0.92079497
+#> 4:      x4 0.03191147
 kernel_sage$budget
 #>    estimator            unit requested  used n_evals n_rows converged
 #>       <char>          <char>     <num> <num>   <num>  <num>    <lgcl>
-#> 1:    kernel coalition draws      4096  4096    8194 442900     FALSE
+#> 1:    kernel coalition draws     65536  4096    8194 442900      TRUE
 kernel_sage$plot_convergence()
 ```
 
@@ -255,12 +269,12 @@ Both sampling estimators report a standard error per feature in
 ``` r
 
 kernel_sage$convergence()
-#>    feature  importance         se      ratio
-#>     <char>       <num>      <num>      <num>
-#> 1:      x1  3.70660937 0.06954240 0.02456035
-#> 2:      x2  0.01462180 0.08695250 0.02456035
-#> 3:      x3  0.95851217 0.07996639 0.02456035
-#> 4:      x4 -0.03940827 0.09200349 0.02456035
+#>    feature importance         se      ratio
+#>     <char>      <num>      <num>      <num>
+#> 1:      x1 3.65331216 0.07042516 0.02453412
+#> 2:      x2 0.03431647 0.08854020 0.02453412
+#> 3:      x3 0.92079497 0.08252214 0.02453412
+#> 4:      x4 0.03191147 0.08884788 0.02453412
 ```
 
 These are Monte Carlo standard errors of the *estimator* for the fixed
@@ -299,10 +313,10 @@ sage_exact$importance()
 #> Key: <feature>
 #>    feature   importance
 #>     <char>        <num>
-#> 1:      x1  2.636791061
-#> 2:      x2  0.863743216
-#> 3:      x3  0.997765064
-#> 4:      x4 -0.002473804
+#> 1:      x1  3.022816581
+#> 2:      x2  0.664959263
+#> 3:      x3  0.728056911
+#> 4:      x4 -0.002839532
 sage_exact$budget
 #>    estimator       unit requested  used n_evals n_rows converged
 #>       <char>     <char>     <num> <num>   <num>  <num>    <lgcl>
@@ -348,11 +362,13 @@ conditional_sage = ConditionalSAGE$new(
 
 # Compute SAGE values
 conditional_sage$compute(batch_size = 5000L)
-#> ℹ The permutation estimator will evaluate 61 coalitions, at least as many as
-#>   enumerating all 16 (2^4) coalitions.
+#> ℹ The permutation estimator will make 20,313 (observation, coalition)
+#>   evaluations, at least the 5,328 needed to enumerate all 2^4 coalitions on 333
+#>   test observations.
 #> ℹ `estimator = "exact"` computes SAGE values without coalition-sampling error
-#>   at the same or lower cost (for <ConditionalSAGE>, oversampling can still be
-#>   deliberate; see the `estimator` docs).
+#>   at the same or lower cost.
+#> ℹ Exact values keep the sampler's Monte Carlo error, which raising `n_samples`
+#>   reduces.
 ```
 
 Let’s visualize the conditional SAGE results:

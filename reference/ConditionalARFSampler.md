@@ -54,6 +54,12 @@ Artificial Intelligence*, **39**(15), 15596–15604.
   Distribution parameters estimated from by
   [arf::forde](https://bips-hb.github.io/arf/reference/forde.html).
 
+- `psi_unbounded`:
+
+  Distribution parameters with infinite outer leaf bounds, used to
+  sample evidence rows that fall outside every bounded leaf. `NULL` if
+  `finite_bounds = "no"`.
+
 ## Methods
 
 ### Public methods
@@ -63,6 +69,8 @@ Artificial Intelligence*, **39**(15), 15596–15604.
 - [`ConditionalARFSampler$sample()`](#method-ConditionalARFSampler-sample)
 
 - [`ConditionalARFSampler$sample_newdata()`](#method-ConditionalARFSampler-sample_newdata)
+
+- [`ConditionalARFSampler$sample_masked()`](#method-ConditionalARFSampler-sample_masked)
 
 - [`ConditionalARFSampler$clone()`](#method-ConditionalARFSampler-clone)
 
@@ -86,8 +94,8 @@ and set `parallel = TRUE`.
       conditioning_set = NULL,
       num_trees = 10L,
       min_node_size = 20L,
-      finite_bounds = "no",
-      epsilon = 1e-15,
+      finite_bounds = "local",
+      epsilon = 0.001,
       round = TRUE,
       stepsize = 0,
       verbose = FALSE,
@@ -123,16 +131,22 @@ and set `parallel = TRUE`.
 
 - `finite_bounds`:
 
-  (`character(1)`: `"no"`) How to handle variable bounds. Passed to
+  (`character(1)`: `"local"`) How to handle variable bounds. Passed to
   [arf::forde](https://bips-hb.github.io/arf/reference/forde.html).
-  Default is `"no"` for compatibility. `"local"` may improve
-  extrapolation but can cause issues with some data.
+  `"local"` bounds the outer leaves by their empirical extrema, so
+  conditional draws stay on the data manifold instead of extrapolating
+  (Blesch et al., 2025). An evidence row outside every bounded leaf
+  (e.g. new data beyond the training range) is sampled from the
+  unbounded leaves instead of from a random leaf, which would be a
+  marginal draw.
 
 - `epsilon`:
 
-  (`numeric(1)`: `0`) Slack parameter for when `finite_bounds != "no"`.
-  Passed to
-  [arf::forde](https://bips-hb.github.io/arf/reference/forde.html).
+  (`numeric(1)`: `1e-3`) Slack parameter for when
+  `finite_bounds != "no"`. Passed to
+  [arf::forde](https://bips-hb.github.io/arf/reference/forde.html). It
+  widens the empirical bounds so that rows on a leaf's boundary still
+  match it.
 
 - `round`:
 
@@ -284,6 +298,43 @@ Sample from external data. See `$sample()` for parameter details.
 #### Returns
 
 Modified copy with sampled feature(s).
+
+------------------------------------------------------------------------
+
+### `ConditionalARFSampler$sample_masked()`
+
+Sample from external data with a row-specific conditioning set, see
+[ConditionalSampler](https://mlr-org.github.io/xplainfi/reference/ConditionalSampler.md).
+Rows with a non-empty conditioning set go through a single
+[`arf::forge()`](https://bips-hb.github.io/arf/reference/forge.html)
+call, with each row's resampled features passed as missing evidence.
+Rows with an empty conditioning set are drawn marginally in one further
+call.
+
+#### Usage
+
+    ConditionalARFSampler$sample_masked(newdata, mask, samples_per_row = 1L)
+
+#### Arguments
+
+- `newdata`:
+
+  ([`data.table`](https://rdrr.io/pkg/data.table/man/data.table.html))
+  External data to use.
+
+- `mask`:
+
+  (`logical` matrix) One row per row of `newdata` and one named column
+  per feature.
+
+- `samples_per_row`:
+
+  (`integer(1)`: `1L`) Number of independent samples per input row.
+
+#### Returns
+
+[data.table](https://rdrr.io/pkg/data.table/man/data.table.html) with
+`samples_per_row * nrow(newdata)` rows in draw-major order.
 
 ------------------------------------------------------------------------
 

@@ -108,6 +108,11 @@ Will be checked against the provided <a href="https://mlr3.mlr-org.com/reference
 <dd><p>Distribution parameters estimated from by <a href="https://bips-hb.github.io/arf/reference/forde.html" class="external-link">arf::forde</a>.</p></dd>
 
 
+    <dt><code>psi_unbounded</code></dt>
+<dd><p>Distribution parameters with infinite outer leaf bounds, used to sample evidence
+rows that fall outside every bounded leaf. <code>NULL</code> if <code>finite_bounds = "no"</code>.</p></dd>
+
+
 </dl><p></p></div>
     </div>
     <div class="section level2">
@@ -118,6 +123,7 @@ Will be checked against the provided <a href="https://mlr3.mlr-org.com/reference
 <p></p><ul><li><p><a href="#method-ConditionalARFSampler-initialize"><code>ConditionalARFSampler$new()</code></a></p></li>
 <li><p><a href="#method-ConditionalARFSampler-sample"><code>ConditionalARFSampler$sample()</code></a></p></li>
 <li><p><a href="#method-ConditionalARFSampler-sample_newdata"><code>ConditionalARFSampler$sample_newdata()</code></a></p></li>
+<li><p><a href="#method-ConditionalARFSampler-sample_masked"><code>ConditionalARFSampler$sample_masked()</code></a></p></li>
 <li><p><a href="#method-ConditionalARFSampler-clone"><code>ConditionalARFSampler$clone()</code></a></p></li>
 </ul></div><p><details open><summary>Inherited methods</summary><ul><li><span class="pkg-link" data-pkg="xplainfi" data-topic="FeatureSampler" data-id="print"><a href="FeatureSampler.html#method-print"><code>FeatureSampler$print()</code></a></span></li>
 </ul></details></p><hr><a id="method-ConditionalARFSampler-initialize"></a><div class="section">
@@ -130,8 +136,8 @@ To fit the ARF in parallel, register a parallel backend first (see <a href="http
 <span>  conditioning_set <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  num_trees <span class="op">=</span> <span class="fl">10L</span>,</span>
 <span>  min_node_size <span class="op">=</span> <span class="fl">20L</span>,</span>
-<span>  finite_bounds <span class="op">=</span> <span class="st">"no"</span>,</span>
-<span>  epsilon <span class="op">=</span> <span class="fl">1e-15</span>,</span>
+<span>  finite_bounds <span class="op">=</span> <span class="st">"local"</span>,</span>
+<span>  epsilon <span class="op">=</span> <span class="fl">0.001</span>,</span>
 <span>  round <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  stepsize <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">FALSE</span>,</span>
@@ -154,10 +160,15 @@ To fit the ARF in parallel, register a parallel backend first (see <a href="http
 This is increased to 20 to mitigate overfitting.</p></dd>
 
       <dt><code>finite_bounds</code></dt>
-<dd><p>(<code>character(1)</code>: <code>"no"</code>) How to handle variable bounds. Passed to <a href="https://bips-hb.github.io/arf/reference/forde.html" class="external-link">arf::forde</a>. Default is <code>"no"</code> for compatibility. <code>"local"</code> may improve extrapolation but can cause issues with some data.</p></dd>
+<dd><p>(<code>character(1)</code>: <code>"local"</code>) How to handle variable bounds. Passed to <a href="https://bips-hb.github.io/arf/reference/forde.html" class="external-link">arf::forde</a>.
+<code>"local"</code> bounds the outer leaves by their empirical extrema, so conditional draws stay on the data
+manifold instead of extrapolating (Blesch et al., 2025).
+An evidence row outside every bounded leaf (e.g. new data beyond the training range) is sampled from
+the unbounded leaves instead of from a random leaf, which would be a marginal draw.</p></dd>
 
       <dt><code>epsilon</code></dt>
-<dd><p>(<code>numeric(1)</code>: <code>0</code>) Slack parameter for when <code>finite_bounds != "no"</code>. Passed to <a href="https://bips-hb.github.io/arf/reference/forde.html" class="external-link">arf::forde</a>.</p></dd>
+<dd><p>(<code>numeric(1)</code>: <code>1e-3</code>) Slack parameter for when <code>finite_bounds != "no"</code>. Passed to
+<a href="https://bips-hb.github.io/arf/reference/forde.html" class="external-link">arf::forde</a>. It widens the empirical bounds so that rows on a leaf's boundary still match it.</p></dd>
 
       <dt><code>round</code></dt>
 <dd><p>(<code>logical(1)</code>: <code>TRUE</code>) Whether to round continuous variables back to their original precision in sampling. Can be overridden in <code>$sample()</code> calls.</p></dd>
@@ -281,13 +292,40 @@ See <a href="FeatureSampler.html">FeatureSampler</a><code>$sample()</code> for o
 
 </div>
 
+<p></p><hr><a id="method-ConditionalARFSampler-sample_masked"></a><div class="section">
+<h3 id="conditionalarfsampler-sample-masked-"><code>ConditionalARFSampler$sample_masked()</code><a class="anchor" aria-label="anchor" href="#conditionalarfsampler-sample-masked-"></a></h3>
+<p>Sample from external data with a row-specific conditioning set, see <a href="ConditionalSampler.html">ConditionalSampler</a>.
+Rows with a non-empty conditioning set go through a single <code><a href="https://bips-hb.github.io/arf/reference/forge.html" class="external-link">arf::forge()</a></code> call, with each row's resampled
+features passed as missing evidence. Rows with an empty conditioning set are drawn marginally in one further call.</p><div class="section">
+<h4 id="usage-3">Usage<a class="anchor" aria-label="anchor" href="#usage-3"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ConditionalARFSampler</span><span class="op">$</span><span class="fu">sample_masked</span><span class="op">(</span><span class="va">newdata</span>, <span class="va">mask</span>, samples_per_row <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="arguments-3">Arguments<a class="anchor" aria-label="anchor" href="#arguments-3"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>newdata</code></dt>
+<dd><p>(<code><a href="https://rdrr.io/pkg/data.table/man/data.table.html" class="external-link">data.table</a></code>) External data to use.</p></dd>
+
+      <dt><code>mask</code></dt>
+<dd><p>(<code>logical</code> matrix) One row per row of <code>newdata</code> and one named column per feature.</p></dd>
+
+      <dt><code>samples_per_row</code></dt>
+<dd><p>(<code>integer(1)</code>: <code>1L</code>) Number of independent samples per input row.</p></dd>
+
+
+</dl><p></p></div>
+</div><p></p><div class="section">
+<h4 id="returns-2">Returns<a class="anchor" aria-label="anchor" href="#returns-2"></a></h4>
+<p><a href="https://rdrr.io/pkg/data.table/man/data.table.html" class="external-link">data.table</a> with <code>samples_per_row * nrow(newdata)</code> rows in draw-major order.</p>
+</div>
+
+</div>
+
 <p></p><hr><a id="method-ConditionalARFSampler-clone"></a><div class="section">
 <h3 id="conditionalarfsampler-clone-"><code>ConditionalARFSampler$clone()</code><a class="anchor" aria-label="anchor" href="#conditionalarfsampler-clone-"></a></h3>
 <p>The objects of this class are cloneable with this method.</p><div class="section">
-<h4 id="usage-3">Usage<a class="anchor" aria-label="anchor" href="#usage-3"></a></h4>
+<h4 id="usage-4">Usage<a class="anchor" aria-label="anchor" href="#usage-4"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">ConditionalARFSampler</span><span class="op">$</span><span class="fu">clone</span><span class="op">(</span>deep <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-3">Arguments<a class="anchor" aria-label="anchor" href="#arguments-3"></a></h4>
+<h4 id="arguments-4">Arguments<a class="anchor" aria-label="anchor" href="#arguments-4"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>deep</code></dt>
 <dd><p>Whether to make a deep clone.</p></dd>
 

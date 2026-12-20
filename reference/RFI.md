@@ -153,16 +153,16 @@ rfi = RFI$new(
 rfi$compute()
 rfi$importance()
 #> Key: <feature>
-#>          feature importance
-#>           <char>      <num>
-#>  1:   important1  0.0000000
-#>  2:   important2  5.2068896
-#>  3:   important3  0.9763512
-#>  4:   important4 20.1898867
-#>  5:   important5  0.0000000
-#>  6: unimportant1  0.0000000
-#>  7: unimportant2  0.0000000
-#>  8: unimportant3  0.0000000
-#>  9: unimportant4  0.0000000
-#> 10: unimportant5  0.6032034
+#>          feature  importance
+#>           <char>       <num>
+#>  1:   important1  0.00000000
+#>  2:   important2  3.13003773
+#>  3:   important3  1.48128820
+#>  4:   important4 16.72606040
+#>  5:   important5  0.91381226
+#>  6: unimportant1  0.00000000
+#>  7: unimportant2  0.00000000
+#>  8: unimportant3  0.00000000
+#>  9: unimportant4  0.08401433
+#> 10: unimportant5  0.00000000
 ```

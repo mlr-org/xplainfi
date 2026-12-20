@@ -91,6 +91,8 @@ resampling-based <code>ci_method</code>s of <code>$importance()</code> for that)
 SEs from zero only means the computation has converged, not that the feature matters.
 For the permutation estimator the SE is the sample standard error of the per-permutation marginal
 contributions.
+For <a href="ConditionalSAGE.html">ConditionalSAGE</a>, both sampling estimators add the sampling error of the empty coalition's loss, which
+all draws of a run share (see <code>early_stopping</code>).
 For the kernel estimator it follows from the multivariate central limit theorem for the estimated
 regression targets, <code>Cov(phi) = C Cov(b) C^T / n</code> (their Eqs. 10-13), so it covers the coalition draws
 and the test observations they are paired with (both are sampled with replacement from the fixed test
@@ -104,6 +106,12 @@ sampled coalitions (see below).
 <code>estimator = "exact"</code> enumerates all <code>2^n_features</code> coalitions and computes the Shapley values in closed
 form, so it has no coalition-sampling error and serves as a ground-truth reference for the sampling
 estimators on small feature sets (capped by <code>max_features</code>).
+It is also often the cheapest choice there: it evaluates <code>2^n_features * n_test</code> (observation, coalition)
+pairs, while the kernel estimator evaluates two per draw and typically needs <code>1e4</code> to <code>1e5</code> draws to
+converge, so with few features or a small test set enumeration costs no more and removes the
+coalition-sampling error.
+<code>$compute()</code> points this out in a message when the sampling budget is at least the cost of enumeration, for 3 to 12
+features.
 "Exact" refers to coalition sampling only: the marginalization error controlled by <code>n_samples</code> remains,
 and for <a href="ConditionalSAGE.html">ConditionalSAGE</a> the value function itself is a Monte Carlo estimate of the sampler.</p>
 <p><strong>Kernel estimator</strong>: This implements the unbiased KernelSHAP estimator of Covert &amp; Lee (2021, Eq. 9)
@@ -113,15 +121,17 @@ Coalitions are drawn from the Shapley kernel (size <code>k</code> with probabili
 uniform within size) together with their complement (paired sampling, their Section 4.2), and each
 draw is paired with a single test observation drawn with replacement, whose observation-wise loss is
 the value-function sample.
-Consequently the kernel estimator requires a measure with an observation-wise loss
-(<code>"obs_loss"</code> in <code>measure$properties</code>, e.g. <code>regr.mse</code> or <code>classif.logloss</code>, but not <code>classif.auc</code>), and
+Consequently the kernel estimator requires a measure
+whose score is the mean of the observation-wise losses (<code>"obs_loss"</code> in <code>measure$properties</code>, e.g. <code>regr.mse</code> or
+<code>classif.logloss</code>, but not <code>classif.auc</code> or <code>regr.rmse</code>), and
 each coalition evaluation costs <code>n_samples</code> model rows rather than <code>n_test * n_samples</code> as for the other
 estimators, which evaluate every coalition on the whole test set.
 For such measures the kernel estimator targets the same SAGE values as the permutation and exact
 estimators (the Shapley value is linear in the value function, and the test-set loss is the mean of the
 observation-wise losses), so <code>estimator = "exact"</code> remains the reference; <code>$budget$n_rows</code> compares
 their costs in model rows.
-The kernel estimator is currently available for <a href="MarginalSAGE.html">MarginalSAGE</a> only.</p>
+For <a href="ConditionalSAGE.html">ConditionalSAGE</a>, each draw conditions on its own coalition through the sampler's <code>$sample_masked()</code>,
+which for <a href="ConditionalARFSampler.html">ConditionalARFSampler</a> is a single <code><a href="https://bips-hb.github.io/arf/reference/forge.html" class="external-link">arf::forge()</a></code> call per chunk of draws.</p>
 <p><strong>Convergence and budget</strong>: With <code>early_stopping = TRUE</code>, sampling stops once the largest SE,
 relative to the spread of the SAGE values (<code>max(se) / (max(phi) - min(phi))</code>), falls below
 <code>se_threshold</code>.
@@ -210,6 +220,7 @@ earlier releases and warns on every access.</p></dd>
 <p></p><ul><li><p><a href="#method-SAGE-initialize"><code>SAGE$new()</code></a></p></li>
 <li><p><a href="#method-SAGE-compute"><code>SAGE$compute()</code></a></p></li>
 <li><p><a href="#method-SAGE-reset"><code>SAGE$reset()</code></a></p></li>
+<li><p><a href="#method-SAGE-value_function"><code>SAGE$value_function()</code></a></p></li>
 <li><p><a href="#method-SAGE-convergence"><code>SAGE$convergence()</code></a></p></li>
 <li><p><a href="#method-SAGE-plot_convergence"><code>SAGE$plot_convergence()</code></a></p></li>
 <li><p><a href="#method-SAGE-clone"><code>SAGE$clone()</code></a></p></li>
@@ -233,7 +244,7 @@ earlier releases and warns on every access.</p></dd>
 <span>  max_features <span class="op">=</span> <span class="fl">12L</span>,</span>
 <span>  batch_size <span class="op">=</span> <span class="fl">5000L</span>,</span>
 <span>  n_samples <span class="op">=</span> <span class="fl">100L</span>,</span>
-<span>  early_stopping <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  early_stopping <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  se_threshold <span class="op">=</span> <span class="fl">0.025</span>,</span>
 <span>  min_permutations <span class="op">=</span> <span class="fl">10L</span>,</span>
 <span>  check_interval <span class="op">=</span> <span class="fl">1L</span></span>
@@ -254,8 +265,8 @@ error.
 Their costs are comparable through <code>$budget$n_rows</code>, the number of model rows predicted; see Details
 for why the kernel estimator's coalition evaluations are cheaper than the others'.
 <code>$compute()</code> points out in a message (silenced by <code>xplain_opt(verbose = FALSE)</code>) when the sampling
-budget meets or exceeds the exact estimator's cost, since enumeration then removes the
-coalition-sampling error at no extra cost.</p></dd>
+budget meets or exceeds the exact estimator's cost (for 3 to 12 features), since enumeration then
+removes the coalition-sampling error at no extra cost.</p></dd>
 
       <dt><code>n_permutations</code></dt>
 <dd><p>(<code>integer(1)</code>: <code>NULL</code>) Number of permutations for <code>estimator = "permutation"</code>.
@@ -267,7 +278,8 @@ If unset, defaults to <code>10L</code>.</p></dd>
 <dd><p>(<code>integer(1)</code>: <code>NULL</code>) Number of paired coalition draws for <code>estimator = "kernel"</code>.
 Each draw evaluates a coalition and its complement on one test observation, so the cost is
 <code>2 + 2 * n_coalitions</code> evaluated coalitions.
-If unset, defaults to <code>2048L</code>.
+If unset, defaults to <code>65536L</code> (<code>2^16</code>), an upper bound under the default early stopping:
+games that converge need far fewer draws (about <code>1e4</code> to <code>1e5</code> in our calibration).
 Check whether the budget suffices with <code>$convergence()</code> or <code>$plot_convergence()</code>, or let
 <code>early_stopping</code> decide.</p></dd>
 
@@ -281,14 +293,25 @@ whose cost grows as <code>2^n_features</code>; construction aborts above it.</p>
       <dt><code>n_samples</code></dt>
 <dd><p>(<code>integer(1)</code>: <code>100L</code>) Number of samples to use for marginalizing out-of-coalition features.
 For <a href="MarginalSAGE.html">MarginalSAGE</a>, this is the number of marginal data samples ("background data" in other implementations).
-For <a href="ConditionalSAGE.html">ConditionalSAGE</a>, this is the number of conditional samples per test instance retrieved from <code>sampler</code>.</p></dd>
+For <a href="ConditionalSAGE.html">ConditionalSAGE</a>, this is the number of conditional samples per test instance retrieved from <code>sampler</code>.
+Predictions are averaged over these samples before the loss is taken, so with a small value the loss also
+carries the prediction variance over the out-of-coalition features, divided by <code>n_samples</code> (exactly so for
+squared error).
+That variance is larger for smaller coalitions, so this biases the SAGE values themselves,
+equally for all estimators, not just their precision.</p></dd>
 
       <dt><code>early_stopping</code></dt>
-<dd><p>(<code>logical(1)</code>: <code>FALSE</code>) Whether to stop once the convergence criterion is met,
+<dd><p>(<code>logical(1)</code>: <code>NULL</code>) Whether to stop once the convergence criterion is met,
 rather than spending the full budget.
+If unset, <code>TRUE</code> for <code>estimator = "kernel"</code> (as in the reference Python <code>sage</code> package) and <code>FALSE</code>
+otherwise.
 Applies to the permutation and kernel estimators; setting it for <code>estimator = "exact"</code> is a warning.
 The budget then acts as an upper bound: if the criterion is not met within it, the values are
-returned with a warning and <code>$budget</code> reports <code>converged = FALSE</code>.</p></dd>
+returned with a warning and <code>$budget</code> reports <code>converged = FALSE</code>.
+For <a href="ConditionalSAGE.html">ConditionalSAGE</a>, the standard errors include the sampling error of the empty coalition's loss,
+which all draws of a run share and which does not shrink with the budget.
+A threshold below it cannot be met at any budget, only with a larger <code>n_samples</code>, and the warning
+says so.</p></dd>
 
       <dt><code>se_threshold</code></dt>
 <dd><p>(<code>numeric(1)</code>: <code>0.025</code>) Convergence threshold for relative standard error.
@@ -338,20 +361,21 @@ Permutation estimator only.</p></dd>
 <dd><p>(<code>integer(1)</code>: <code>5000L</code>) Maximum number of observations to process in a single prediction call.</p></dd>
 
       <dt><code>early_stopping</code></dt>
-<dd><p>(<code>logical(1)</code>: <code>FALSE</code>) Whether to check for convergence and stop early.</p></dd>
+<dd><p>(<code>logical(1)</code> | <code>NULL</code>) Whether to stop once the convergence criterion is met.
+Overrides the value set at construction, see there for the defaults.</p></dd>
 
       <dt><code>se_threshold</code></dt>
-<dd><p>(<code>numeric(1)</code>: <code>0.025</code>) Convergence threshold for relative standard error.
-SE is normalized by the range of importance values (max - min) to make convergence
-detection scale-invariant. Default <code>0.025</code> means convergence when relative SE &lt; 2.5%.</p></dd>
+<dd><p>(<code>numeric(1)</code> | <code>NULL</code>) Convergence threshold for relative standard error, see
+construction.</p></dd>
 
       <dt><code>min_permutations</code></dt>
-<dd><p>(<code>integer(1)</code>: <code>10L</code>) Minimum permutations before checking convergence.</p></dd>
+<dd><p>(<code>integer(1)</code> | <code>NULL</code>) Minimum permutations before checking convergence.</p></dd>
 
       <dt><code>check_interval</code></dt>
-<dd><p>(<code>integer(1)</code>: <code>1L</code>) Check convergence every N permutations.
-The convergence arguments only apply to <code>estimator = "permutation"</code>; passing them for another
-estimator is a warning.</p></dd>
+<dd><p>(<code>integer(1)</code> | <code>NULL</code>) Check convergence every N permutations.
+<code>early_stopping</code> and <code>se_threshold</code> apply to the permutation and kernel estimators,
+<code>min_permutations</code> and <code>check_interval</code> to the permutation estimator only.
+Passing one that the estimator ignores is a warning.</p></dd>
 
 
 </dl><p></p></div>
@@ -369,6 +393,25 @@ estimator is a warning.</p></dd>
 
 </div>
 
+<p></p><hr><a id="method-SAGE-value_function"></a><div class="section">
+<h3 id="sage-value-function-"><code>SAGE$value_function()</code><a class="anchor" aria-label="anchor" href="#sage-value-function-"></a></h3>
+<p>The SAGE value function \(v(S)\) on every evaluated coalition \(S\), per resampling iteration:
+the test-set loss with the features outside \(S\) marginalized, relative to the empty coalition,
+so that \(v(\emptyset) = 0\) and the SAGE values are the Shapley values of \(v\).
+Recorded by <code>estimator = "exact"</code>, which evaluates all <code>2^p</code> coalitions.
+The sampling estimators do not evaluate a fixed set of coalitions on the whole test set and record nothing.
+For <a href="ConditionalSAGE.html">ConditionalSAGE</a>, each value carries the Monte Carlo error of the sampler's <code>n_samples</code> draws.</p><div class="section">
+<h4 id="usage-3">Usage<a class="anchor" aria-label="anchor" href="#usage-3"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">SAGE</span><span class="op">$</span><span class="fu">value_function</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="returns">Returns<a class="anchor" aria-label="anchor" href="#returns"></a></h4>
+<p>A <code><a href="https://rdrr.io/pkg/data.table/man/data.table.html" class="external-link">data.table</a></code> with columns <code>iter_rsmp</code>, <code>coalition</code> (list of feature
+names), <code>size</code> (number of features in the coalition), <code>loss</code> (test-set loss), and <code>value</code>, ordered by
+coalition within each iteration, or <code>NULL</code> before <code>$compute()</code> and for the sampling estimators.</p>
+</div>
+
+</div>
+
 <p></p><hr><a id="method-SAGE-convergence"></a><div class="section">
 <h3 id="sage-convergence-"><code>SAGE$convergence()</code><a class="anchor" aria-label="anchor" href="#sage-convergence-"></a></h3>
 <p>Monte Carlo standard errors of the final SAGE estimates, i.e. the last checkpoint of
@@ -376,10 +419,10 @@ estimator is a warning.</p></dd>
 that <code>early_stopping</code> compares against <code>se_threshold</code>.
 These quantify how converged the computation is for the fixed model, not feature importance;
 see the <em>Standard errors</em> section in Details.</p><div class="section">
-<h4 id="usage-3">Usage<a class="anchor" aria-label="anchor" href="#usage-3"></a></h4>
+<h4 id="usage-4">Usage<a class="anchor" aria-label="anchor" href="#usage-4"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">SAGE</span><span class="op">$</span><span class="fu">convergence</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="returns">Returns<a class="anchor" aria-label="anchor" href="#returns"></a></h4>
+<h4 id="returns-1">Returns<a class="anchor" aria-label="anchor" href="#returns-1"></a></h4>
 <p>A <code><a href="https://rdrr.io/pkg/data.table/man/data.table.html" class="external-link">data.table</a></code> with columns <code>feature</code>, <code>importance</code>, <code>se</code>, and <code>ratio</code>
 (the same value in every row), or <code>NULL</code> before <code>$compute()</code> and for the exact estimator.</p>
 </div>
@@ -389,7 +432,7 @@ see the <em>Standard errors</em> section in Details.</p><div class="section">
 <p></p><hr><a id="method-SAGE-plot_convergence"></a><div class="section">
 <h3 id="sage-plot-convergence-"><code>SAGE$plot_convergence()</code><a class="anchor" aria-label="anchor" href="#sage-plot-convergence-"></a></h3>
 <p>Plot convergence history of SAGE values.</p><div class="section">
-<h4 id="usage-4">Usage<a class="anchor" aria-label="anchor" href="#usage-4"></a></h4>
+<h4 id="usage-5">Usage<a class="anchor" aria-label="anchor" href="#usage-5"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">SAGE</span><span class="op">$</span><span class="fu">plot_convergence</span><span class="op">(</span>features <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments-2">Arguments<a class="anchor" aria-label="anchor" href="#arguments-2"></a></h4>
@@ -399,7 +442,7 @@ see the <em>Standard errors</em> section in Details.</p><div class="section">
 
 </dl><p></p></div>
 </div><p></p><div class="section">
-<h4 id="returns-1">Returns<a class="anchor" aria-label="anchor" href="#returns-1"></a></h4>
+<h4 id="returns-2">Returns<a class="anchor" aria-label="anchor" href="#returns-2"></a></h4>
 <p>A <a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot2</a> object</p>
 </div>
 
@@ -408,7 +451,7 @@ see the <em>Standard errors</em> section in Details.</p><div class="section">
 <p></p><hr><a id="method-SAGE-clone"></a><div class="section">
 <h3 id="sage-clone-"><code>SAGE$clone()</code><a class="anchor" aria-label="anchor" href="#sage-clone-"></a></h3>
 <p>The objects of this class are cloneable with this method.</p><div class="section">
-<h4 id="usage-5">Usage<a class="anchor" aria-label="anchor" href="#usage-5"></a></h4>
+<h4 id="usage-6">Usage<a class="anchor" aria-label="anchor" href="#usage-6"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">SAGE</span><span class="op">$</span><span class="fu">clone</span><span class="op">(</span>deep <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments-3">Arguments<a class="anchor" aria-label="anchor" href="#arguments-3"></a></h4>

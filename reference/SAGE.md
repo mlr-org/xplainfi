@@ -33,12 +33,16 @@ or refits (see the resampling-based `ci_method`s of `$importance()` for
 that), and a feature's SAGE value being several SEs from zero only means
 the computation has converged, not that the feature matters. For the
 permutation estimator the SE is the sample standard error of the
-per-permutation marginal contributions. For the kernel estimator it
-follows from the multivariate central limit theorem for the estimated
-regression targets, `Cov(phi) = C Cov(b) C^T / n` (their Eqs. 10-13), so
-it covers the coalition draws and the test observations they are paired
-with (both are sampled with replacement from the fixed test set). The
-exact estimator has no coalition-sampling error and reports no SE.
+per-permutation marginal contributions. For
+[ConditionalSAGE](https://mlr-org.github.io/xplainfi/reference/ConditionalSAGE.md),
+both sampling estimators add the sampling error of the empty coalition's
+loss, which all draws of a run share (see `early_stopping`). For the
+kernel estimator it follows from the multivariate central limit theorem
+for the estimated regression targets, `Cov(phi) = C Cov(b) C^T / n`
+(their Eqs. 10-13), so it covers the coalition draws and the test
+observations they are paired with (both are sampled with replacement
+from the fixed test set). The exact estimator has no coalition-sampling
+error and reports no SE.
 
 **Estimators**: `estimator = "permutation"` (the default) is the
 permutation-sampling estimator of Covert et al. (2020), budgeted by
@@ -49,8 +53,15 @@ approximated from sampled coalitions (see below). `estimator = "exact"`
 enumerates all `2^n_features` coalitions and computes the Shapley values
 in closed form, so it has no coalition-sampling error and serves as a
 ground-truth reference for the sampling estimators on small feature sets
-(capped by `max_features`). "Exact" refers to coalition sampling only:
-the marginalization error controlled by `n_samples` remains, and for
+(capped by `max_features`). It is also often the cheapest choice there:
+it evaluates `2^n_features * n_test` (observation, coalition) pairs,
+while the kernel estimator evaluates two per draw and typically needs
+`1e4` to `1e5` draws to converge, so with few features or a small test
+set enumeration costs no more and removes the coalition-sampling error.
+`$compute()` points this out in a message when the sampling budget is at
+least the cost of enumeration, for 3 to 12 features. "Exact" refers to
+coalition sampling only: the marginalization error controlled by
+`n_samples` remains, and for
 [ConditionalSAGE](https://mlr-org.github.io/xplainfi/reference/ConditionalSAGE.md)
 the value function itself is a Monte Carlo estimate of the sampler.
 
@@ -62,20 +73,24 @@ probability proportional to `1 / (k (p - k))`, uniform within size)
 together with their complement (paired sampling, their Section 4.2), and
 each draw is paired with a single test observation drawn with
 replacement, whose observation-wise loss is the value-function sample.
-Consequently the kernel estimator requires a measure with an
-observation-wise loss (`"obs_loss"` in `measure$properties`, e.g.
-`regr.mse` or `classif.logloss`, but not `classif.auc`), and each
-coalition evaluation costs `n_samples` model rows rather than
-`n_test * n_samples` as for the other estimators, which evaluate every
-coalition on the whole test set. For such measures the kernel estimator
-targets the same SAGE values as the permutation and exact estimators
-(the Shapley value is linear in the value function, and the test-set
-loss is the mean of the observation-wise losses), so
-`estimator = "exact"` remains the reference; `$budget$n_rows` compares
-their costs in model rows. The kernel estimator is currently available
-for
-[MarginalSAGE](https://mlr-org.github.io/xplainfi/reference/MarginalSAGE.md)
-only.
+Consequently the kernel estimator requires a measure whose score is the
+mean of the observation-wise losses (`"obs_loss"` in
+`measure$properties`, e.g. `regr.mse` or `classif.logloss`, but not
+`classif.auc` or `regr.rmse`), and each coalition evaluation costs
+`n_samples` model rows rather than `n_test * n_samples` as for the other
+estimators, which evaluate every coalition on the whole test set. For
+such measures the kernel estimator targets the same SAGE values as the
+permutation and exact estimators (the Shapley value is linear in the
+value function, and the test-set loss is the mean of the
+observation-wise losses), so `estimator = "exact"` remains the
+reference; `$budget$n_rows` compares their costs in model rows. For
+[ConditionalSAGE](https://mlr-org.github.io/xplainfi/reference/ConditionalSAGE.md),
+each draw conditions on its own coalition through the sampler's
+`$sample_masked()`, which for
+[ConditionalARFSampler](https://mlr-org.github.io/xplainfi/reference/ConditionalARFSampler.md)
+is a single
+[`arf::forge()`](https://bips-hb.github.io/arf/reference/forge.html)
+call per chunk of draws.
 
 **Convergence and budget**: With `early_stopping = TRUE`, sampling stops
 once the largest SE, relative to the spread of the SAGE values
@@ -173,6 +188,8 @@ volume 130, 3457–3465.
 
 - [`SAGE$reset()`](#method-SAGE-reset)
 
+- [`SAGE$value_function()`](#method-SAGE-value_function)
+
 - [`SAGE$convergence()`](#method-SAGE-convergence)
 
 - [`SAGE$plot_convergence()`](#method-SAGE-plot_convergence)
@@ -206,7 +223,7 @@ Creates a new instance of the SAGE class.
       max_features = 12L,
       batch_size = 5000L,
       n_samples = 100L,
-      early_stopping = FALSE,
+      early_stopping = NULL,
       se_threshold = 0.025,
       min_permutations = 10L,
       check_interval = 1L
@@ -232,8 +249,9 @@ Creates a new instance of the SAGE class.
   estimator's coalition evaluations are cheaper than the others'.
   `$compute()` points out in a message (silenced by
   `xplain_opt(verbose = FALSE)`) when the sampling budget meets or
-  exceeds the exact estimator's cost, since enumeration then removes the
-  coalition-sampling error at no extra cost.
+  exceeds the exact estimator's cost (for 3 to 12 features), since
+  enumeration then removes the coalition-sampling error at no extra
+  cost.
 
 - `n_permutations`:
 
@@ -248,8 +266,10 @@ Creates a new instance of the SAGE class.
   `estimator = "kernel"`. Each draw evaluates a coalition and its
   complement on one test observation, so the cost is
   `2 + 2 * n_coalitions` evaluated coalitions. If unset, defaults to
-  `2048L`. Check whether the budget suffices with `$convergence()` or
-  `$plot_convergence()`, or let `early_stopping` decide.
+  `65536L` (`2^16`), an upper bound under the default early stopping:
+  games that converge need far fewer draws (about `1e4` to `1e5` in our
+  calibration). Check whether the budget suffices with `$convergence()`
+  or `$plot_convergence()`, or let `early_stopping` decide.
 
 - `max_features`:
 
@@ -271,16 +291,28 @@ Creates a new instance of the SAGE class.
   other implementations). For
   [ConditionalSAGE](https://mlr-org.github.io/xplainfi/reference/ConditionalSAGE.md),
   this is the number of conditional samples per test instance retrieved
-  from `sampler`.
+  from `sampler`. Predictions are averaged over these samples before the
+  loss is taken, so with a small value the loss also carries the
+  prediction variance over the out-of-coalition features, divided by
+  `n_samples` (exactly so for squared error). That variance is larger
+  for smaller coalitions, so this biases the SAGE values themselves,
+  equally for all estimators, not just their precision.
 
 - `early_stopping`:
 
-  (`logical(1)`: `FALSE`) Whether to stop once the convergence criterion
-  is met, rather than spending the full budget. Applies to the
-  permutation and kernel estimators; setting it for
-  `estimator = "exact"` is a warning. The budget then acts as an upper
-  bound: if the criterion is not met within it, the values are returned
-  with a warning and `$budget` reports `converged = FALSE`.
+  (`logical(1)`: `NULL`) Whether to stop once the convergence criterion
+  is met, rather than spending the full budget. If unset, `TRUE` for
+  `estimator = "kernel"` (as in the reference Python `sage` package) and
+  `FALSE` otherwise. Applies to the permutation and kernel estimators;
+  setting it for `estimator = "exact"` is a warning. The budget then
+  acts as an upper bound: if the criterion is not met within it, the
+  values are returned with a warning and `$budget` reports
+  `converged = FALSE`. For
+  [ConditionalSAGE](https://mlr-org.github.io/xplainfi/reference/ConditionalSAGE.md),
+  the standard errors include the sampling error of the empty
+  coalition's loss, which all draws of a run share and which does not
+  shrink with the budget. A threshold below it cannot be met at any
+  budget, only with a larger `n_samples`, and the warning says so.
 
 - `se_threshold`:
 
@@ -338,26 +370,27 @@ Compute SAGE values.
 
 - `early_stopping`:
 
-  (`logical(1)`: `FALSE`) Whether to check for convergence and stop
-  early.
+  (`logical(1)` \| `NULL`) Whether to stop once the convergence
+  criterion is met. Overrides the value set at construction, see there
+  for the defaults.
 
 - `se_threshold`:
 
-  (`numeric(1)`: `0.025`) Convergence threshold for relative standard
-  error. SE is normalized by the range of importance values (max - min)
-  to make convergence detection scale-invariant. Default `0.025` means
-  convergence when relative SE \< 2.5%.
+  (`numeric(1)` \| `NULL`) Convergence threshold for relative standard
+  error, see construction.
 
 - `min_permutations`:
 
-  (`integer(1)`: `10L`) Minimum permutations before checking
+  (`integer(1)` \| `NULL`) Minimum permutations before checking
   convergence.
 
 - `check_interval`:
 
-  (`integer(1)`: `1L`) Check convergence every N permutations. The
-  convergence arguments only apply to `estimator = "permutation"`;
-  passing them for another estimator is a warning.
+  (`integer(1)` \| `NULL`) Check convergence every N permutations.
+  `early_stopping` and `se_threshold` apply to the permutation and
+  kernel estimators, `min_permutations` and `check_interval` to the
+  permutation estimator only. Passing one that the estimator ignores is
+  a warning.
 
 ------------------------------------------------------------------------
 
@@ -369,6 +402,33 @@ convergence tracking (`$convergence_history`, `$converged`, `$budget`).
 #### Usage
 
     SAGE$reset()
+
+------------------------------------------------------------------------
+
+### `SAGE$value_function()`
+
+The SAGE value function \\v(S)\\ on every evaluated coalition \\S\\, per
+resampling iteration: the test-set loss with the features outside \\S\\
+marginalized, relative to the empty coalition, so that \\v(\emptyset) =
+0\\ and the SAGE values are the Shapley values of \\v\\. Recorded by
+`estimator = "exact"`, which evaluates all `2^p` coalitions. The
+sampling estimators do not evaluate a fixed set of coalitions on the
+whole test set and record nothing. For
+[ConditionalSAGE](https://mlr-org.github.io/xplainfi/reference/ConditionalSAGE.md),
+each value carries the Monte Carlo error of the sampler's `n_samples`
+draws.
+
+#### Usage
+
+    SAGE$value_function()
+
+#### Returns
+
+A [`data.table`](https://rdrr.io/pkg/data.table/man/data.table.html)
+with columns `iter_rsmp`, `coalition` (list of feature names), `size`
+(number of features in the coalition), `loss` (test-set loss), and
+`value`, ordered by coalition within each iteration, or `NULL` before
+`$compute()` and for the sampling estimators.
 
 ------------------------------------------------------------------------
 

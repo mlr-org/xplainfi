@@ -295,6 +295,6 @@ wvim$importance()
 #> Key: <feature>
 #>        feature importance
 #>         <char>      <num>
-#> 1:  correlated    4.88174
-#> 2: independent    1.04713
+#> 1:  correlated   4.630077
+#> 2: independent   1.294071
 ```

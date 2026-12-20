@@ -199,11 +199,11 @@ interaction effect:</p>
 <span><span class="co">#&gt; Key: &lt;feature&gt;</span></span>
 <span><span class="co">#&gt;    feature  importance</span></span>
 <span><span class="co">#&gt;     &lt;char&gt;       &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:  noise1 0.008809137</span></span>
-<span><span class="co">#&gt; 2:  noise2 0.013748898</span></span>
-<span><span class="co">#&gt; 3:      x1 2.245994900</span></span>
-<span><span class="co">#&gt; 4:      x2 2.043901809</span></span>
-<span><span class="co">#&gt; 5:      x3 1.947484663</span></span></code></pre></div>
+<span><span class="co">#&gt; 1:  noise1 -0.01877759</span></span>
+<span><span class="co">#&gt; 2:  noise2  0.03128066</span></span>
+<span><span class="co">#&gt; 3:      x1  2.21691123</span></span>
+<span><span class="co">#&gt; 4:      x2  1.93923455</span></span>
+<span><span class="co">#&gt; 5:      x3  2.04421503</span></span></code></pre></div>
 <p>Expected: CFI should show somewhat lower importance for x1 and x2
 compared to PFI because it better preserves the interaction structure
 during conditional sampling, providing a more nuanced importance
@@ -241,14 +241,14 @@ Let’s explore what happens when we condition on different features:</p>
 <p><strong>RFI Results:</strong></p>
 <ul>
 <li>
-<strong>x1 given x2</strong>: 2.133 (How important is x1 when we
+<strong>x1 given x2</strong>: 2.159 (How important is x1 when we
 condition on x2)</li>
 <li>
-<strong>x2 given x1</strong>: 2.046 (How important is x2 when we
+<strong>x2 given x1</strong>: 1.910 (How important is x2 when we
 condition on x1)<br>
 </li>
 <li>
-<strong>x3 given x2</strong>: 2.012 (How important is x3 when we
+<strong>x3 given x2</strong>: 2.050 (How important is x3 when we
 condition on x2)</li>
 </ul>
 <p>In the pure interaction case (y = 2·x1·x2 + x3), when we condition on
@@ -295,15 +295,15 @@ add?”</p>
 <tbody>
 <tr class="odd">
 <td align="left">x1</td>
-<td align="right">2.246</td>
+<td align="right">2.217</td>
 <td align="right">2.223</td>
-<td align="right">1.010</td>
+<td align="right">0.997</td>
 </tr>
 <tr class="even">
 <td align="left">x2</td>
-<td align="right">2.044</td>
+<td align="right">1.939</td>
 <td align="right">2.149</td>
-<td align="right">0.951</td>
+<td align="right">0.902</td>
 </tr>
 </tbody>
 </table>
@@ -358,9 +358,9 @@ affects both features and the outcome.</p>
 <span><span class="co">#&gt; Key: &lt;feature&gt;</span></span>
 <span><span class="co">#&gt;        feature importance</span></span>
 <span><span class="co">#&gt;         &lt;char&gt;      &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1: independent   1.533338</span></span>
-<span><span class="co">#&gt; 2:       proxy   1.342385</span></span>
-<span><span class="co">#&gt; 3:          x1   3.841952</span></span></code></pre></div>
+<span><span class="co">#&gt; 1: independent   1.577705</span></span>
+<span><span class="co">#&gt; 2:       proxy   1.343546</span></span>
+<span><span class="co">#&gt; 3:          x1   3.712899</span></span></code></pre></div>
 </div>
 <div class="section level4">
 <h4 id="rfi-conditioning-on-proxy">RFI Conditioning on Proxy<a class="anchor" aria-label="anchor" href="#rfi-conditioning-on-proxy"></a>
@@ -390,9 +390,9 @@ affects both features and the outcome.</p>
 <span><span class="co">#&gt; Key: &lt;feature&gt;</span></span>
 <span><span class="co">#&gt;        feature importance</span></span>
 <span><span class="co">#&gt;         &lt;char&gt;      &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1: independent   1.544812</span></span>
+<span><span class="co">#&gt; 1: independent   1.518730</span></span>
 <span><span class="co">#&gt; 2:       proxy   0.000000</span></span>
-<span><span class="co">#&gt; 3:          x1   1.813913</span></span></code></pre></div>
+<span><span class="co">#&gt; 3:          x1   1.733921</span></span></code></pre></div>
 </div>
 <div class="section level4">
 <h4 id="also-trying-cfi-for-comparison">Also trying CFI for comparison<a class="anchor" aria-label="anchor" href="#also-trying-cfi-for-comparison"></a>
@@ -415,9 +415,9 @@ affects both features and the outcome.</p>
 <span><span class="co">#&gt; Key: &lt;feature&gt;</span></span>
 <span><span class="co">#&gt;        feature importance</span></span>
 <span><span class="co">#&gt;         &lt;char&gt;      &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1: independent  1.5540225</span></span>
-<span><span class="co">#&gt; 2:       proxy  0.3013105</span></span>
-<span><span class="co">#&gt; 3:          x1  1.8172011</span></span></code></pre></div>
+<span><span class="co">#&gt; 1: independent  1.4985572</span></span>
+<span><span class="co">#&gt; 2:       proxy  0.2543646</span></span>
+<span><span class="co">#&gt; 3:          x1  1.6893827</span></span></code></pre></div>
 </div>
 <div class="section level4">
 <h4 id="observable-confounder-scenario">Observable Confounder Scenario<a class="anchor" aria-label="anchor" href="#observable-confounder-scenario"></a>
@@ -452,10 +452,10 @@ performs when we can condition directly on the true confounder:</p>
 <span><span class="co">#&gt; Key: &lt;feature&gt;</span></span>
 <span><span class="co">#&gt;        feature  importance</span></span>
 <span><span class="co">#&gt;         &lt;char&gt;       &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:  confounder  0.00000000</span></span>
-<span><span class="co">#&gt; 2: independent  1.57008110</span></span>
-<span><span class="co">#&gt; 3:       proxy -0.00931628</span></span>
-<span><span class="co">#&gt; 4:          x1  0.71805333</span></span>
+<span><span class="co">#&gt; 1:  confounder 0.000000000</span></span>
+<span><span class="co">#&gt; 2: independent 1.567476170</span></span>
+<span><span class="co">#&gt; 3:       proxy 0.009623733</span></span>
+<span><span class="co">#&gt; 4:          x1 0.529851929</span></span>
 <span></span>
 <span><span class="co"># Compare with PFI on the same data</span></span>
 <span><span class="va">pfi_conf_obs</span> <span class="op">&lt;-</span> <span class="va"><a href="../reference/PFI.html">PFI</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span></span>
@@ -470,17 +470,17 @@ performs when we can condition directly on the true confounder:</p>
 <span><span class="co">#&gt; Key: &lt;feature&gt;</span></span>
 <span><span class="co">#&gt;        feature importance</span></span>
 <span><span class="co">#&gt;         &lt;char&gt;      &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:  confounder 1.50694601</span></span>
-<span><span class="co">#&gt; 2: independent 1.56980171</span></span>
-<span><span class="co">#&gt; 3:       proxy 0.05018959</span></span>
-<span><span class="co">#&gt; 4:          x1 2.73756516</span></span></code></pre></div>
+<span><span class="co">#&gt; 1:  confounder 1.93223877</span></span>
+<span><span class="co">#&gt; 2: independent 1.57555649</span></span>
+<span><span class="co">#&gt; 3:       proxy 0.09125403</span></span>
+<span><span class="co">#&gt; 4:          x1 1.90690610</span></span></code></pre></div>
 <ul>
 <li>
-<strong>x1 importance</strong>: PFI = 2.738, RFI|confounder =
-0.718</li>
+<strong>x1 importance</strong>: PFI = 1.907, RFI|confounder =
+0.530</li>
 <li>
-<strong>independent importance</strong>: PFI = 1.570, RFI|confounder
-= 1.570</li>
+<strong>independent importance</strong>: PFI = 1.576, RFI|confounder
+= 1.567</li>
 </ul>
 <p>When conditioning on the true confounder, RFI should show reduced
 importance for x1 (since much of its apparent importance was due to
@@ -531,24 +531,24 @@ Scenario</caption>
 <tbody>
 <tr class="odd">
 <td align="left">independent</td>
-<td align="right">1.533</td>
-<td align="right">1.554</td>
-<td align="right">1.545</td>
-<td align="right">-0.011</td>
+<td align="right">1.578</td>
+<td align="right">1.499</td>
+<td align="right">1.519</td>
+<td align="right">0.059</td>
 </tr>
 <tr class="even">
 <td align="left">proxy</td>
-<td align="right">1.342</td>
-<td align="right">0.301</td>
+<td align="right">1.344</td>
+<td align="right">0.254</td>
 <td align="right">0.000</td>
-<td align="right">1.342</td>
+<td align="right">1.344</td>
 </tr>
 <tr class="odd">
 <td align="left">x1</td>
-<td align="right">3.842</td>
-<td align="right">1.817</td>
-<td align="right">1.814</td>
-<td align="right">2.028</td>
+<td align="right">3.713</td>
+<td align="right">1.689</td>
+<td align="right">1.734</td>
+<td align="right">1.979</td>
 </tr>
 </tbody>
 </table>
@@ -608,10 +608,10 @@ features:</p>
 <span><span class="co">#&gt; Key: &lt;feature&gt;</span></span>
 <span><span class="co">#&gt;    feature   importance</span></span>
 <span><span class="co">#&gt;     &lt;char&gt;        &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:      x1 4.748661e+00</span></span>
-<span><span class="co">#&gt; 2:      x2 4.838957e-01</span></span>
-<span><span class="co">#&gt; 3:      x3 1.793481e+00</span></span>
-<span><span class="co">#&gt; 4:      x4 3.902144e-05</span></span></code></pre></div>
+<span><span class="co">#&gt; 1:      x1  4.800203191</span></span>
+<span><span class="co">#&gt; 2:      x2  0.550526771</span></span>
+<span><span class="co">#&gt; 3:      x3  1.506885893</span></span>
+<span><span class="co">#&gt; 4:      x4 -0.001685762</span></span></code></pre></div>
 <p>Expected: PFI will show high importance for BOTH x1 and x2, even
 though only x1 has a true causal effect. This happens because x2 is
 highly correlated with x1, so permuting x2 destroys predictive
@@ -638,10 +638,10 @@ information about x1.</p>
 <span><span class="co">#&gt; Key: &lt;feature&gt;</span></span>
 <span><span class="co">#&gt;    feature   importance</span></span>
 <span><span class="co">#&gt;     &lt;char&gt;        &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:      x1 1.6340493638</span></span>
-<span><span class="co">#&gt; 2:      x2 0.0583530983</span></span>
-<span><span class="co">#&gt; 3:      x3 1.7448212542</span></span>
-<span><span class="co">#&gt; 4:      x4 0.0005155318</span></span></code></pre></div>
+<span><span class="co">#&gt; 1:      x1  1.784276448</span></span>
+<span><span class="co">#&gt; 2:      x2  0.061573871</span></span>
+<span><span class="co">#&gt; 3:      x3  1.514739184</span></span>
+<span><span class="co">#&gt; 4:      x4 -0.001953628</span></span></code></pre></div>
 <p>Expected: CFI should show high importance for x1 (the true causal
 feature) but near-zero importance for x2 (the spurious correlated
 feature) because conditional sampling preserves the correlation
@@ -677,10 +677,10 @@ predictors.</p>
 <span><span class="va">rfi_cor_x2</span><span class="op">$</span><span class="fu">compute</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <ul>
 <li>
-<strong>x2 given x1</strong>: 0.045 (How much does x2 add when we
+<strong>x2 given x1</strong>: 0.063 (How much does x2 add when we
 already know x1?)</li>
 <li>
-<strong>x1 given x2</strong>: 1.701 (How much does x1 add when we
+<strong>x1 given x2</strong>: 1.753 (How much does x1 add when we
 already know x2?)</li>
 </ul>
 <p>Expected: When conditioning on x1, the importance of x2 should be
@@ -713,15 +713,15 @@ one tells you almost everything about the other.</p>
 <tbody>
 <tr class="odd">
 <td align="left">x1</td>
-<td align="right">1.634</td>
-<td align="right">4.749</td>
-<td align="right">0.344</td>
+<td align="right">1.784</td>
+<td align="right">4.800</td>
+<td align="right">0.372</td>
 </tr>
 <tr class="even">
 <td align="left">x2</td>
-<td align="right">0.058</td>
-<td align="right">0.484</td>
-<td align="right">0.121</td>
+<td align="right">0.062</td>
+<td align="right">0.551</td>
+<td align="right">0.112</td>
 </tr>
 </tbody>
 </table>
@@ -838,33 +838,33 @@ different sampler:</p>
 <tbody>
 <tr class="odd">
 <td align="left">important1</td>
-<td align="right">6.669</td>
-<td align="right">0.033</td>
+<td align="right">7.686</td>
+<td align="right">0.026</td>
 <td align="left">High</td>
 </tr>
 <tr class="even">
 <td align="left">important2</td>
-<td align="right">1.574</td>
-<td align="right">0.046</td>
+<td align="right">1.690</td>
+<td align="right">0.022</td>
 <td align="left">High</td>
 </tr>
 <tr class="odd">
 <td align="left">important3</td>
-<td align="right">0.350</td>
-<td align="right">0.070</td>
+<td align="right">0.282</td>
+<td align="right">0.016</td>
 <td align="left">High</td>
 </tr>
 <tr class="even">
 <td align="left">unimportant1</td>
-<td align="right">0.001</td>
-<td align="right">1.520</td>
-<td align="left">Low</td>
+<td align="right">-0.001</td>
+<td align="right">-4.244</td>
+<td align="left">High</td>
 </tr>
 <tr class="odd">
 <td align="left">unimportant2</td>
-<td align="right">0.002</td>
-<td align="right">1.857</td>
-<td align="left">Low</td>
+<td align="right">-0.003</td>
+<td align="right">-1.085</td>
+<td align="left">High</td>
 </tr>
 </tbody>
 </table>

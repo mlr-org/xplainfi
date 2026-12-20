@@ -265,11 +265,11 @@ sample_data[, .(important1, important2, important3)]
 sampled_conditional[, .(important1, important2, important3)]
 #>    important1  important2 important3
 #>         <num>       <num>      <num>
-#> 1:  0.1500857 0.784575267  0.2372297
-#> 2:  0.7310749 0.009429905  0.6864904
-#> 3:  0.4675678 0.779065883  0.2258184
-#> 4:  0.7968214 0.729390652  0.3184946
-#> 5:  0.3964914 0.630131853  0.1739838
+#> 1:  0.5352887 0.784575267  0.2372297
+#> 2:  0.3485667 0.009429905  0.6864904
+#> 3:  0.3503797 0.779065883  0.2258184
+#> 4:  0.5043131 0.729390652  0.3184946
+#> 5:  0.1549368 0.630131853  0.1739838
 ```
 
 This conditional sampling is essential for methods like CFI and RFI that
@@ -465,16 +465,16 @@ pfi_pretrained$importance()
 #> Key: <feature>
 #>          feature  importance
 #>           <char>       <num>
-#>  1:   important1  4.65775940
-#>  2:   important2  9.16522999
-#>  3:   important3  1.98984383
-#>  4:   important4 11.30276005
-#>  5:   important5  2.08254299
-#>  6: unimportant1  0.12291376
-#>  7: unimportant2  0.10982259
-#>  8: unimportant3  0.02783459
-#>  9: unimportant4  0.18166426
-#> 10: unimportant5 -0.03914506
+#>  1:   important1  4.68485995
+#>  2:   important2  8.77176901
+#>  3:   important3  1.35790237
+#>  4:   important4 12.93709168
+#>  5:   important5  2.29182272
+#>  6: unimportant1 -0.03444582
+#>  7: unimportant2  0.14807271
+#>  8: unimportant3  0.07646862
+#>  9: unimportant4  0.06783284
+#> 10: unimportant5 -0.12899665
 ```
 
 A common real-world scenario is that the learner was trained on some
@@ -511,18 +511,18 @@ pfi_newdata <- PFI$new(
 pfi_newdata$compute()
 pfi_newdata$importance()
 #> Key: <feature>
-#>          feature  importance
-#>           <char>       <num>
-#>  1:   important1  6.92970106
-#>  2:   important2  9.51855511
-#>  3:   important3  1.29706868
-#>  4:   important4 14.48356935
-#>  5:   important5  1.85280715
-#>  6: unimportant1 -0.16640455
-#>  7: unimportant2  0.10854465
-#>  8: unimportant3  0.01341206
-#>  9: unimportant4 -0.07050057
-#> 10: unimportant5 -0.13928772
+#>          feature   importance
+#>           <char>        <num>
+#>  1:   important1  7.173207500
+#>  2:   important2  9.868884511
+#>  3:   important3  1.243891363
+#>  4:   important4 15.367282165
+#>  5:   important5  1.908909965
+#>  6: unimportant1  0.037246802
+#>  7: unimportant2 -0.049064325
+#>  8: unimportant3  0.001526631
+#>  9: unimportant4 -0.097461794
+#> 10: unimportant5  0.038234877
 ```
 
 If you pass a trained learner with a multi-fold or non-instantiated

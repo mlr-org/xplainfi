@@ -297,46 +297,46 @@ ISBN 978-3-031-63797-1.
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">task</span> <span class="op">=</span> <span class="fu">sim_dgp_correlated</span><span class="op">(</span><span class="fl">200</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">task</span><span class="op">$</span><span class="fu">data</span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                y           x1          x2         x3         x4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>            &lt;num&gt;        &lt;num&gt;       &lt;num&gt;      &lt;num&gt;      &lt;num&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   1: -0.69512027  0.441209199  0.73488577 -1.5396345 -0.2576389</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   2:  0.41438040 -0.329014684 -0.43588682  1.1037414 -0.3957107</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   3:  3.45586046  1.598960756  1.90185921  0.3939166  0.7163383</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   4:  0.90832323  0.399281143 -0.06144084  0.5209461  0.4693036</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   5: -0.85744561 -0.004664788  0.71517420 -0.7463366  1.2624788</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  ---                                                           </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 196:  1.25010617 -0.250474234 -0.75758423  1.8031539  0.2381913</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 197: -1.07338869  0.521692135  0.99519360 -1.3645334  0.2529281</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 198: -0.08262187 -0.175956513 -0.65315791  0.4924728  0.5455155</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 199: -3.53362813 -1.351689236 -1.56053945 -0.7764810 -0.2681907</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 200:  2.59484847  0.690567796  0.29282623  1.1055259  0.6489999</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               y         x1          x2          x3          x4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           &lt;num&gt;      &lt;num&gt;       &lt;num&gt;       &lt;num&gt;       &lt;num&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   1:  5.6913952  1.6002013  1.89291568  2.66545484 -0.02333511</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   2:  0.1996787 -0.6926558  0.09704035  1.54613050  0.31209504</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   3: -0.4567877  0.4004114  0.71796737 -1.41863575  1.34614109</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   4: -2.2102972 -0.9572525 -1.10901289 -0.36485489  0.92299278</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   5: -1.2457665 -0.4042555 -0.78897656 -0.56921802 -0.67560874</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  ---                                                          </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 196:  0.8200460  0.3591492  0.99907992  0.09518121  0.60809974</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 197:  1.2115609  0.8702553  1.15773747 -0.52406307 -0.24949457</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 198: -0.6387093 -0.9744754 -1.01215124  1.34709516 -0.12234745</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 199:  0.2711296 -0.1031948 -0.10328596  0.69676150 -0.54746953</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 200: -2.1420072 -1.0054428  0.34128383 -0.30797217  2.11128415</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># With different correlation</span></span></span>
 <span class="r-in"><span><span class="va">task_high_cor</span> <span class="op">=</span> <span class="fu">sim_dgp_correlated</span><span class="op">(</span><span class="fl">200</span>, r <span class="op">=</span> <span class="fl">0.95</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">task_high_cor</span><span class="op">$</span><span class="fu">data</span><span class="op">(</span><span class="op">)</span><span class="op">$</span><span class="va">x1</span>, <span class="va">task_high_cor</span><span class="op">$</span><span class="fu">data</span><span class="op">(</span><span class="op">)</span><span class="op">$</span><span class="va">x2</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.9463994</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.9471898</span>
 <span class="r-in"><span><span class="va">task</span> <span class="op">=</span> <span class="fu">sim_dgp_correlated_nonlinear</span><span class="op">(</span><span class="fl">200</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">task</span><span class="op">$</span><span class="fu">data</span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               y         x1         x2           x3         x4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           &lt;num&gt;      &lt;num&gt;      &lt;num&gt;        &lt;num&gt;      &lt;num&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   1:  0.4961038  1.5851012  1.4648778  0.237236755 -1.6644938</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   2: -2.2756789 -1.1152857 -1.1120164 -0.824513192  0.3050108</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   3: -0.8750906 -1.9123050 -0.7775266 -2.239446514  0.3278606</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   4:  0.9168585 -1.6218701 -0.7329853  0.614737592  0.4279078</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   5: -3.6349644 -0.9465093 -0.9766947 -1.956682213 -0.4678800</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               y          x1          x2         x3         x4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           &lt;num&gt;       &lt;num&gt;       &lt;num&gt;      &lt;num&gt;      &lt;num&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   1: -2.0032159 -0.39353737 -0.07131629 -0.4018413  0.1821219</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   2: -1.4361666 -1.09736068 -1.02347597  0.2586178 -0.9434065</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   3:  0.5162739  0.35912679  0.49628477 -0.7730663  0.2931087</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   4: -0.3255827 -0.10907683  0.49553908  0.3148428  0.3396516</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   5: -1.7595161 -0.18151354 -0.08288829 -0.9823020  0.1003956</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  ---                                                         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 196: -2.6614660 -0.9164623 -1.0544004 -0.760478040 -0.7448569</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 197: -0.8283320 -0.1753449  0.5066665  0.007574549  1.2166657</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 198: -1.1857102 -0.4862010 -1.4739515  0.743954855 -0.6805050</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 199: -0.9752292 -0.7679415 -0.8053726  0.947579195  2.1886161</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 200: -2.9460016 -0.3426943 -0.1839082 -1.634903231  1.3004621</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 196:  1.6020701  0.66008700  0.24087658 -0.3103734 -0.5183418</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 197:  0.5201218  0.67704623  0.81431900 -1.3167523  0.4006107</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 198: -2.3140679 -0.70498021 -0.91977987 -0.5987215  1.2408485</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 199: -2.6275831 -0.70592167 -1.05888790 -0.6757011 -1.0922032</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 200: -0.1796445  0.09663388  0.32611869 -0.6202566  0.8906137</span>
 <span class="r-in"><span><span class="va">task</span> <span class="op">=</span> <span class="fu">sim_dgp_toeplitz</span><span class="op">(</span><span class="fl">200</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">task</span><span class="op">$</span><span class="fu">data</span><span class="op">(</span>cols <span class="op">=</span> <span class="va">task</span><span class="op">$</span><span class="va">feature_names</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           x1        x2        x3        x4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x1 1.0000000 0.6236740 0.2827082 0.1748879</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x2 0.6236740 1.0000000 0.5138550 0.2394468</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x3 0.2827082 0.5138550 1.0000000 0.4870580</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> x4 0.1748879 0.2394468 0.4870580 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x1 1.0000000 0.4073335 0.1951516 0.0520871</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x2 0.4073335 1.0000000 0.5751674 0.2672805</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x3 0.1951516 0.5751674 1.0000000 0.4925205</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x4 0.0520871 0.2672805 0.4925205 1.0000000</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># More features, stronger correlation, custom effects</span></span></span>
 <span class="r-in"><span><span class="fu">sim_dgp_toeplitz</span><span class="op">(</span><span class="fl">200</span>, p <span class="op">=</span> <span class="fl">6</span>, r <span class="op">=</span> <span class="fl">0.8</span>, beta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span></span>
@@ -348,34 +348,34 @@ ISBN 978-3-031-63797-1.
 <span class="r-out co"><span class="r-pr">#&gt;</span>   • dbl (6): x1, x2, x3, x4, x5, x6</span>
 <span class="r-in"><span><span class="va">task</span> <span class="op">=</span> <span class="fu">sim_dgp_toeplitz_nonlinear</span><span class="op">(</span><span class="fl">200</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">task</span><span class="op">$</span><span class="fu">data</span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               y         x1         x2         x3          x4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           &lt;num&gt;      &lt;num&gt;      &lt;num&gt;      &lt;num&gt;       &lt;num&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   1:  1.5250489  1.1889275 -0.2378317 -0.2614287  0.08711774</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   2:  0.5259566 -0.2494107  0.6458553  0.4864824  0.25518463</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   3: -3.4812441 -1.0428893 -1.5456650 -0.7760716  0.81699281</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   4: -0.7036240  0.2623998  0.4663405  0.5472899  2.52346729</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   5:  1.3801288 -0.6144641  1.0058142  0.2177039 -0.43267975</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  ---                                                        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 196: -3.6007544 -1.0548660 -1.1957696 -1.2202287  1.15117480</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 197: -0.2251890  1.1302570  0.1700516 -1.2244396 -1.20978905</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 198: -3.1606651 -2.5493381 -2.2941308 -1.6170476 -1.83606650</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 199:  1.9937373  1.2493068  0.2709170  0.6527745  0.45672904</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 200: -3.1239387 -0.8857850  1.4471825  1.6594654  0.97078225</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               y           x1          x2         x3          x4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           &lt;num&gt;        &lt;num&gt;       &lt;num&gt;      &lt;num&gt;       &lt;num&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   1: -1.4185784 -0.001361075 -0.79642641 -1.0419726  0.75658460</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   2:  0.6416782 -0.185015761 -0.01474392 -0.7393912  0.49693577</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   3:  0.5283223  0.848809256  1.21788144 -0.6455474 -0.64215123</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   4:  0.8351131  0.649798313  0.18004878  1.5683866 -0.08700136</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   5: -0.3986203  0.466236986 -0.88996316 -0.5458743  0.46217750</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  ---                                                           </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 196: -0.2401271 -0.662288624  0.03150457 -0.6272450 -2.31572869</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 197:  0.1438238  0.764548651  0.15620492  1.4005620  0.52899820</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 198: -0.7889724  1.036090641  1.23793473  0.3610611 -0.45517367</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 199:  1.1632237  1.062736553 -0.49725801 -1.7731038 -1.26133409</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 200:  0.7912481 -0.704326846 -0.64566028 -1.1082683 -0.19861282</span>
 <span class="r-in"><span><span class="va">task</span> <span class="op">=</span> <span class="fu">sim_dgp_mediated</span><span class="op">(</span><span class="fl">200</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">task</span><span class="op">$</span><span class="fu">data</span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               y      direct   exposure    mediator       noise</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           &lt;num&gt;       &lt;num&gt;      &lt;num&gt;       &lt;num&gt;       &lt;num&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   1: -1.1796583 -0.71195504 -0.6779076 -0.76615423 -0.01321456</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   2: -0.9710426 -1.38627717  0.4222896 -0.27848843 -0.02288968</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   3:  4.1126720  2.77493239  1.0976347  2.10066756  0.69356355</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   4: -2.2214626 -1.01184999 -0.6737389 -1.20383403  0.62821541</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   5: -0.2909111  0.05450388 -0.3331111  0.06712379 -0.08392873</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  ---                                                          </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 196:  0.8935244  0.19564674  0.5745072  0.59399986 -1.36363614</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 197:  0.3436400 -0.10651090  0.4599143  0.22740824 -0.56890400</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 198:  2.7746070  1.07101082  1.2873432  1.47367572  0.51287023</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 199: -1.2402624 -0.08376636 -1.2023887 -0.74372175 -0.61291474</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 200:  2.5355585  1.40126805  0.3355006  1.33120532  2.65868354</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               y      direct   exposure   mediator       noise</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           &lt;num&gt;       &lt;num&gt;      &lt;num&gt;      &lt;num&gt;       &lt;num&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   1: -1.6853652 -1.57606177  0.6630636 -0.7698745 -0.49679184</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   2: -1.5903217 -0.81358627  0.1475558 -0.6893732 -1.12848527</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   3:  2.4972070  1.18596250  0.4079394  1.2267288 -0.42654012</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   4:  0.3568445 -0.28159558  1.3476612  0.5557930 -0.54244117</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   5:  1.5549960 -0.42344868  1.4329651  1.0833971  0.28280538</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  ---                                                         </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 196:  2.6606546  0.99918262  0.9818888  1.6346508 -0.09178131</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 197: -2.1513296 -0.21417639 -1.3544797 -1.3026443 -0.17251053</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 198:  1.0244755  0.08252118  0.3101906  0.5080757  0.36623319</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 199: -2.4130738 -0.95729486 -0.9610543 -1.1945839 -1.62782300</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 200: -1.2308317  0.52827678 -1.5822738 -0.8645350 -0.35736826</span>
 <span class="r-in"><span><span class="co"># Hidden confounder scenario (traditional)</span></span></span>
 <span class="r-in"><span><span class="va">task_hidden</span> <span class="op">=</span> <span class="fu">sim_dgp_confounded</span><span class="op">(</span><span class="fl">200</span>, hidden <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">task_hidden</span><span class="op">$</span><span class="va">feature_names</span>  <span class="co"># proxy available but not confounder</span></span></span>
@@ -387,49 +387,49 @@ ISBN 978-3-031-63797-1.
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "confounder"  "independent" "proxy"       "x1"         </span>
 <span class="r-in"><span><span class="va">task</span> <span class="op">=</span> <span class="fu">sim_dgp_interactions</span><span class="op">(</span><span class="fl">200</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">task</span><span class="op">$</span><span class="fu">data</span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               y      noise1      noise2         x1          x2         x3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           &lt;num&gt;       &lt;num&gt;       &lt;num&gt;      &lt;num&gt;       &lt;num&gt;      &lt;num&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   1: -1.5439375  0.52219200  0.10989106  0.4906468 -1.88165484  0.5482099</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   2: -3.1612460  0.23975703 -0.32000222  0.5740744 -1.95884323 -0.3521060</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   3: -1.3280519 -0.10333405 -0.01910836 -1.5817675 -0.03902160 -1.4169861</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   4:  1.3373449  1.25131305  1.18095964  0.1750233 -1.61941474  1.5489000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   5: -1.4263162 -0.14037836 -1.09360592  0.2158507  0.17279594 -1.8664387</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  ---                                                                     </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 196: -2.2262963  0.29227854 -1.27130473 -1.6236259  0.60995089 -0.1044286</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 197:  0.8169652 -0.71946801  0.27754102 -1.3952714 -0.16273608  0.2801599</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 198: -3.7662704  0.09769261  0.69212990 -0.2506034  1.18074696 -2.3611302</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 199: -0.6795057 -0.08193602 -0.07223138  0.7279842 -0.04004922 -0.7180056</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 200:  2.7353964  0.79632026  0.99273827  0.5628840  2.46419946  0.9610558</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               y     noise1      noise2          x1         x2         x3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           &lt;num&gt;      &lt;num&gt;       &lt;num&gt;       &lt;num&gt;      &lt;num&gt;      &lt;num&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   1:  1.0772287  1.7971210  0.78511009  0.97527954  0.1700846  1.1307776</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   2:  0.9087732  0.4461837  0.63768815 -0.79372251  1.0109930  2.3626410</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   3: -1.4019268 -1.9469956 -0.01584692 -0.87240500  0.7659878 -0.1759930</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   4: -1.6833265  0.8398921 -1.32148280 -0.99701929  0.6143171  0.1678663</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   5: -1.1237109 -1.3472921  0.27200073  1.16180694 -0.5943797 -0.1334225</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  ---                                                                    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 196: -1.2940967  2.6029346 -1.25797587 -1.29436927  0.4598699 -0.2629944</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 197: -3.5025055 -1.5031470 -0.31472858  0.77706824 -1.1589587 -1.0963470</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 198:  2.4071453 -0.5239626 -0.93286626 -0.04688787  1.0108186  2.3419655</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 199: -7.7234056  0.2127658 -0.33128543  2.37021802 -1.5304200  0.1700677</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 200: -1.1036900  0.5583318 -1.08754128  1.34946459 -0.8555075  1.5012336</span>
 <span class="r-in"><span><span class="va">task</span> <span class="op">=</span> <span class="fu">sim_dgp_independent</span><span class="op">(</span><span class="fl">200</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">task</span><span class="op">$</span><span class="fu">data</span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               y important1 important2 important3 unimportant1 unimportant2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           &lt;num&gt;      &lt;num&gt;      &lt;num&gt;      &lt;num&gt;        &lt;num&gt;        &lt;num&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   1: -2.4531311 -0.2279515 -1.3359966 -1.1715982   0.31468810  -0.78204179</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   2:  1.1185174  0.7239033 -0.1231053 -0.4376686   0.33447301   0.01202664</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   3:  0.2780179 -0.6736073  2.0790014 -0.3757064  -1.27868527  -0.25301748</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   4: -5.1997680 -2.8806478  0.3410198  0.6015936   0.40073541   0.02034307</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   5:  0.2563846 -0.3325194  1.1113820 -1.0445729  -1.40015245   0.21524370</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  ---                                                                      </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 196: -2.4371298 -0.5189712 -0.7491821 -0.6915806   0.07415213  -0.99489375</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 197: -1.1772859 -1.0542121  1.5433709 -0.6211722  -0.65881190  -1.42677974</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 198:  1.0585382 -0.2596338  1.2803382  0.3026558   0.20082666  -0.75596250</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 199:  1.0623913  0.6566141 -0.8091335  0.4426784  -0.04370768  -0.42034398</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 200: -0.7575620 -0.2137047  0.2593516 -1.2967536  -1.19122195  -0.01170494</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                y   important1  important2  important3 unimportant1 unimportant2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            &lt;num&gt;        &lt;num&gt;       &lt;num&gt;       &lt;num&gt;        &lt;num&gt;        &lt;num&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   1: -2.57226655 -1.237908432 -0.05568004  0.05148993   -1.7828558    0.1336435</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   2: -0.12306022  0.009997754  0.17375456 -0.66191218   -1.2457973   -0.7531552</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   3: -4.77727233 -2.339904717  0.69573010 -1.61489054    1.0939692   -0.1805822</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   4:  0.06293188 -0.174349525 -0.36789544  1.10399218   -0.4983135   -1.1087987</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   5:  3.92514104  2.192978836 -1.31756317  1.80529954   -0.2587765   -1.0240576</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  ---                                                                           </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 196: -1.99197456 -0.665454375 -0.71256166 -0.02290020   -0.6854028    0.6615449</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 197: -3.35953339 -1.245874376 -0.91596168 -0.23178035   -0.6631278    0.4299471</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 198: -3.20522087 -0.497190627 -1.58092116 -1.25368681   -0.5999021    1.9581913</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 199: -0.68899428 -0.356938529 -0.09488697  0.32945525    1.7098699    0.1403978</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 200:  0.23570626 -0.100196244  0.93196602 -0.94177151   -1.3380226    0.3874486</span>
 <span class="r-in"><span><span class="va">task</span> <span class="op">=</span> <span class="fu">sim_dgp_independent_nonlinear</span><span class="op">(</span><span class="fl">200</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">task</span><span class="op">$</span><span class="fu">data</span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               y important1 important2 important3 unimportant1 unimportant2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           &lt;num&gt;      &lt;num&gt;      &lt;num&gt;      &lt;num&gt;        &lt;num&gt;        &lt;num&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   1:  2.9971665  0.8621441  1.2316394 -1.0908212    1.4107361   0.09809842</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   2:  2.9077651  0.6111636  0.6301187  1.4202657    0.1249999  -0.50294692</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   3: -0.5091473 -0.9702907 -0.5737746  1.7339262    0.6446350  -0.71674599</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   4:  1.9207413  0.2755722  0.8550414  0.1248591   -1.0520248   2.11669570</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   5:  1.8646099 -0.3504555  1.6295710  1.2288607   -0.1738976   2.32542584</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  ---                                                                      </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 196:  3.7240492  1.2511724 -1.4086005  0.9333534    0.7740457  -1.17422053</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 197:  1.1201282  0.9408131  0.1007795 -1.4969108    0.1035337  -0.24945974</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 198: -1.8638798 -0.5599226  0.3373157 -0.5660515   -0.7608566  -0.27486652</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 199:  1.8835745 -0.7697672 -1.7035110  1.2753898    0.1218285  -0.59123891</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 200:  0.9982108 -0.5545633 -1.9831886 -2.1700018    2.5138215   0.86741489</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               y   important1  important2  important3 unimportant1 unimportant2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           &lt;num&gt;        &lt;num&gt;       &lt;num&gt;       &lt;num&gt;        &lt;num&gt;        &lt;num&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   1:  3.5689941  0.676130665  1.16112772  0.55808742  -0.72397870   1.36880253</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   2:  0.3849774  0.001880215 -0.47300332  0.02931555   0.76180715  -0.06981560</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   3:  0.5685861  0.026364797 -0.17648356  0.32136557   0.68360643  -0.57827916</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   4: -1.4641942 -0.498291088  0.18476149  0.78197787  -0.65705558   0.96943867</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   5:  0.3782926  0.602568738 -0.04919854 -2.72644299   0.88069460   0.08380047</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  ---                                                                          </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 196:  3.1404824  0.676773596  0.69830862  1.01966826   0.46303001   1.09446296</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 197:  1.5898023  0.217118312 -0.02057509  1.89491709  -0.13501099   0.91247087</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 198: -1.4265814 -0.373184275 -0.45442335 -0.67101947   1.45964885  -0.16548217</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 199:  1.7273577 -1.916169762 -0.41498287  0.67377374  -0.32559928  -0.18978942</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 200:  3.3309853 -1.119010713 -2.34332435 -1.62458255  -0.09625836  -0.16866286</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -335,11 +335,11 @@ given the values of <code>important2</code> and
 <span><span class="va">sampled_conditional</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">important1</span>, <span class="va">important2</span>, <span class="va">important3</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;    important1  important2 important3</span></span>
 <span><span class="co">#&gt;         &lt;num&gt;       &lt;num&gt;      &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:  0.1500857 0.784575267  0.2372297</span></span>
-<span><span class="co">#&gt; 2:  0.7310749 0.009429905  0.6864904</span></span>
-<span><span class="co">#&gt; 3:  0.4675678 0.779065883  0.2258184</span></span>
-<span><span class="co">#&gt; 4:  0.7968214 0.729390652  0.3184946</span></span>
-<span><span class="co">#&gt; 5:  0.3964914 0.630131853  0.1739838</span></span></code></pre></div>
+<span><span class="co">#&gt; 1:  0.5352887 0.784575267  0.2372297</span></span>
+<span><span class="co">#&gt; 2:  0.3485667 0.009429905  0.6864904</span></span>
+<span><span class="co">#&gt; 3:  0.3503797 0.779065883  0.2258184</span></span>
+<span><span class="co">#&gt; 4:  0.5043131 0.729390652  0.3184946</span></span>
+<span><span class="co">#&gt; 5:  0.1549368 0.630131853  0.1739838</span></span></code></pre></div>
 <p>This conditional sampling is essential for methods like CFI and RFI
 that need to preserve feature dependencies. See the <a href="https://mlr-org.github.io/xplainfi/articles/perturbation-importance.html">perturbation-importance
 article</a> for detailed comparisons and
@@ -692,16 +692,16 @@ using the trained learner and the corresponding test set defined by the
 <span><span class="co">#&gt; Key: &lt;feature&gt;</span></span>
 <span><span class="co">#&gt;          feature  importance</span></span>
 <span><span class="co">#&gt;           &lt;char&gt;       &lt;num&gt;</span></span>
-<span><span class="co">#&gt;  1:   important1  4.65775940</span></span>
-<span><span class="co">#&gt;  2:   important2  9.16522999</span></span>
-<span><span class="co">#&gt;  3:   important3  1.98984383</span></span>
-<span><span class="co">#&gt;  4:   important4 11.30276005</span></span>
-<span><span class="co">#&gt;  5:   important5  2.08254299</span></span>
-<span><span class="co">#&gt;  6: unimportant1  0.12291376</span></span>
-<span><span class="co">#&gt;  7: unimportant2  0.10982259</span></span>
-<span><span class="co">#&gt;  8: unimportant3  0.02783459</span></span>
-<span><span class="co">#&gt;  9: unimportant4  0.18166426</span></span>
-<span><span class="co">#&gt; 10: unimportant5 -0.03914506</span></span></code></pre></div>
+<span><span class="co">#&gt;  1:   important1  4.68485995</span></span>
+<span><span class="co">#&gt;  2:   important2  8.77176901</span></span>
+<span><span class="co">#&gt;  3:   important3  1.35790237</span></span>
+<span><span class="co">#&gt;  4:   important4 12.93709168</span></span>
+<span><span class="co">#&gt;  5:   important5  2.29182272</span></span>
+<span><span class="co">#&gt;  6: unimportant1 -0.03444582</span></span>
+<span><span class="co">#&gt;  7: unimportant2  0.14807271</span></span>
+<span><span class="co">#&gt;  8: unimportant3  0.07646862</span></span>
+<span><span class="co">#&gt;  9: unimportant4  0.06783284</span></span>
+<span><span class="co">#&gt; 10: unimportant5 -0.12899665</span></span></code></pre></div>
 <p>A common real-world scenario is that the learner was trained on some
 dataset and you want to explain the model on entirely new, unseen data.
 In that case, create a task from the new data (via
@@ -733,18 +733,18 @@ to achieve the same goal.</p>
 <span><span class="va">pfi_newdata</span><span class="op">$</span><span class="fu">compute</span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">pfi_newdata</span><span class="op">$</span><span class="fu">importance</span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Key: &lt;feature&gt;</span></span>
-<span><span class="co">#&gt;          feature  importance</span></span>
-<span><span class="co">#&gt;           &lt;char&gt;       &lt;num&gt;</span></span>
-<span><span class="co">#&gt;  1:   important1  6.92970106</span></span>
-<span><span class="co">#&gt;  2:   important2  9.51855511</span></span>
-<span><span class="co">#&gt;  3:   important3  1.29706868</span></span>
-<span><span class="co">#&gt;  4:   important4 14.48356935</span></span>
-<span><span class="co">#&gt;  5:   important5  1.85280715</span></span>
-<span><span class="co">#&gt;  6: unimportant1 -0.16640455</span></span>
-<span><span class="co">#&gt;  7: unimportant2  0.10854465</span></span>
-<span><span class="co">#&gt;  8: unimportant3  0.01341206</span></span>
-<span><span class="co">#&gt;  9: unimportant4 -0.07050057</span></span>
-<span><span class="co">#&gt; 10: unimportant5 -0.13928772</span></span></code></pre></div>
+<span><span class="co">#&gt;          feature   importance</span></span>
+<span><span class="co">#&gt;           &lt;char&gt;        &lt;num&gt;</span></span>
+<span><span class="co">#&gt;  1:   important1  7.173207500</span></span>
+<span><span class="co">#&gt;  2:   important2  9.868884511</span></span>
+<span><span class="co">#&gt;  3:   important3  1.243891363</span></span>
+<span><span class="co">#&gt;  4:   important4 15.367282165</span></span>
+<span><span class="co">#&gt;  5:   important5  1.908909965</span></span>
+<span><span class="co">#&gt;  6: unimportant1  0.037246802</span></span>
+<span><span class="co">#&gt;  7: unimportant2 -0.049064325</span></span>
+<span><span class="co">#&gt;  8: unimportant3  0.001526631</span></span>
+<span><span class="co">#&gt;  9: unimportant4 -0.097461794</span></span>
+<span><span class="co">#&gt; 10: unimportant5  0.038234877</span></span></code></pre></div>
 <p>If you pass a trained learner with a multi-fold or non-instantiated
 resampling, you will get an informative error at construction time:</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">

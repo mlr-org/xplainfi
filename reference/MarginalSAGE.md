@@ -32,6 +32,7 @@ Inherited methods
 - [`SAGE$convergence()`](https://mlr-org.github.io/xplainfi/reference/SAGE.html#method-convergence)
 - [`SAGE$plot_convergence()`](https://mlr-org.github.io/xplainfi/reference/SAGE.html#method-plot_convergence)
 - [`SAGE$reset()`](https://mlr-org.github.io/xplainfi/reference/SAGE.html#method-reset)
+- [`SAGE$value_function()`](https://mlr-org.github.io/xplainfi/reference/SAGE.html#method-value_function)
 
 ------------------------------------------------------------------------
 
@@ -53,7 +54,7 @@ Creates a new instance of the MarginalSAGE class.
       max_features = 12L,
       batch_size = 5000L,
       n_samples = 100L,
-      early_stopping = FALSE,
+      early_stopping = NULL,
       se_threshold = 0.025,
       min_permutations = 10L,
       check_interval = 1L

@@ -159,8 +159,8 @@ loco$importance()
 #> Key: <feature>
 #>    feature importance
 #>     <char>      <num>
-#> 1:      x1  0.7528098
+#> 1:      x1  0.5970331
 #> 2:      x2  0.0000000
-#> 3:      x3  0.4676600
+#> 3:      x3  0.4846327
 #> 4:      x4  0.0000000
 ```

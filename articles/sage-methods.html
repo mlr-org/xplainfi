@@ -211,11 +211,11 @@ build coalitions, resulting in 61 evaluated coalitions
 <span></span>
 <span><span class="co"># Compute SAGE values</span></span>
 <span><span class="va">marginal_sage</span><span class="op">$</span><span class="fu">compute</span><span class="op">(</span>batch_size <span class="op">=</span> <span class="fl">5000L</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> The permutation estimator will evaluate 61 coalitions, at least as many as</span></span>
-<span><span class="co">#&gt;   enumerating all 16 (2^4) coalitions.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> The permutation estimator will make 20,313 (observation, coalition)</span></span>
+<span><span class="co">#&gt;   evaluations, at least the 5,328 needed to enumerate all 2^4 coalitions on 333</span></span>
+<span><span class="co">#&gt;   test observations.</span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> `estimator = "exact"` computes SAGE values without coalition-sampling error</span></span>
-<span><span class="co">#&gt;   at the same or lower cost (for <span style="color: #0000BB;">&lt;ConditionalSAGE&gt;</span>, oversampling can still be</span></span>
-<span><span class="co">#&gt;   deliberate; see the `estimator` docs).</span></span></code></pre></div>
+<span><span class="co">#&gt;   at the same or lower cost.</span></span></code></pre></div>
 <p>Let’s visualize the results:</p>
 <p><img src="sage-methods_files/figure-html/marginal-sage-plot-1.png" class="r-plt" alt="Bar chart with features on x-axis and SAGE values on y-axis. Bars colored by feature type (causal vs noise)." width="768"></p>
 <p>We can also keep track of the SAGE value approximation across
@@ -281,8 +281,15 @@ therefore costs <code>n_samples</code> model rows instead of
 its complement) is correspondingly large. This requires a measure with
 an observation-wise loss (<code>"obs_loss"</code> in
 <code>measure$properties</code>, e.g. <code>regr.mse</code> or
-<code>classif.logloss</code>, but not <code>classif.auc</code>), and it
-is currently available for <code>MarginalSAGE</code> only.</p>
+<code>classif.logloss</code>, but not <code>classif.auc</code>). It is
+available for both <code>MarginalSAGE</code> and
+<code>ConditionalSAGE</code>.</p>
+<p>Because a single observation carries much of the loss variability of
+the whole test set, the kernel estimator typically needs on the order of
+<code>1e4</code> to <code>1e5</code> draws, and it stops early by
+default (<code>early_stopping = TRUE</code>, as in the Python
+<code>sage</code> package). <code>n_coalitions</code> (default
+<code>2^16</code>) is then a cap rather than a planned cost.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">kernel_sage</span> <span class="op">=</span> <span class="va"><a href="../reference/MarginalSAGE.html">MarginalSAGE</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span></span>
 <span>    task <span class="op">=</span> <span class="va">task</span>,</span>
@@ -290,22 +297,29 @@ is currently available for <code>MarginalSAGE</code> only.</p>
 <span>    measure <span class="op">=</span> <span class="va">measure</span>,</span>
 <span>    resampling <span class="op">=</span> <span class="va">resampling</span>,</span>
 <span>    estimator <span class="op">=</span> <span class="st">"kernel"</span>,</span>
-<span>    n_coalitions <span class="op">=</span> <span class="fl">4096L</span>,</span>
 <span>    n_samples <span class="op">=</span> <span class="fl">50L</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">kernel_sage</span><span class="op">$</span><span class="fu">compute</span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> The kernel estimator may stop early, but its budget allows 131,738</span></span>
+<span><span class="co">#&gt;   (observation, coalition) evaluations, at least the 5,328 needed to enumerate</span></span>
+<span><span class="co">#&gt;   all 2^4 coalitions on 333 test observations.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> `estimator = "exact"` computes SAGE values without coalition-sampling error</span></span>
+<span><span class="co">#&gt;   at no more than the cost of this budget.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> SAGE converged after <span style="color: #0000BB;">4096</span> coalition draws</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Maximum relative SE: <span style="color: #0000BB;">0.0245</span> (threshold: <span style="color: #0000BB;">0.025</span>)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Saved <span style="color: #0000BB;">61440</span> coalition draws</span></span>
 <span><span class="va">kernel_sage</span><span class="op">$</span><span class="fu">importance</span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Key: &lt;feature&gt;</span></span>
-<span><span class="co">#&gt;    feature  importance</span></span>
-<span><span class="co">#&gt;     &lt;char&gt;       &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:      x1  3.70660937</span></span>
-<span><span class="co">#&gt; 2:      x2  0.01462180</span></span>
-<span><span class="co">#&gt; 3:      x3  0.95851217</span></span>
-<span><span class="co">#&gt; 4:      x4 -0.03940827</span></span>
+<span><span class="co">#&gt;    feature importance</span></span>
+<span><span class="co">#&gt;     &lt;char&gt;      &lt;num&gt;</span></span>
+<span><span class="co">#&gt; 1:      x1 3.65331216</span></span>
+<span><span class="co">#&gt; 2:      x2 0.03431647</span></span>
+<span><span class="co">#&gt; 3:      x3 0.92079497</span></span>
+<span><span class="co">#&gt; 4:      x4 0.03191147</span></span>
 <span><span class="va">kernel_sage</span><span class="op">$</span><span class="va">budget</span></span>
 <span><span class="co">#&gt;    estimator            unit requested  used n_evals n_rows converged</span></span>
 <span><span class="co">#&gt;       &lt;char&gt;          &lt;char&gt;     &lt;num&gt; &lt;num&gt;   &lt;num&gt;  &lt;num&gt;    &lt;lgcl&gt;</span></span>
-<span><span class="co">#&gt; 1:    kernel coalition draws      4096  4096    8194 442900     FALSE</span></span>
+<span><span class="co">#&gt; 1:    kernel coalition draws     65536  4096    8194 442900      TRUE</span></span>
 <span><span class="va">kernel_sage</span><span class="op">$</span><span class="fu">plot_convergence</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><img src="sage-methods_files/figure-html/estimator-kernel-1.png" class="r-plt" alt="" width="768"></p>
 <p>For such measures the kernel estimator targets the same SAGE values
@@ -320,12 +334,12 @@ as the permutation estimator, so the two can be compared on
 <code>$convergence()</code>:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">kernel_sage</span><span class="op">$</span><span class="fu">convergence</span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co">#&gt;    feature  importance         se      ratio</span></span>
-<span><span class="co">#&gt;     &lt;char&gt;       &lt;num&gt;      &lt;num&gt;      &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:      x1  3.70660937 0.06954240 0.02456035</span></span>
-<span><span class="co">#&gt; 2:      x2  0.01462180 0.08695250 0.02456035</span></span>
-<span><span class="co">#&gt; 3:      x3  0.95851217 0.07996639 0.02456035</span></span>
-<span><span class="co">#&gt; 4:      x4 -0.03940827 0.09200349 0.02456035</span></span></code></pre></div>
+<span><span class="co">#&gt;    feature importance         se      ratio</span></span>
+<span><span class="co">#&gt;     &lt;char&gt;      &lt;num&gt;      &lt;num&gt;      &lt;num&gt;</span></span>
+<span><span class="co">#&gt; 1:      x1 3.65331216 0.07042516 0.02453412</span></span>
+<span><span class="co">#&gt; 2:      x2 0.03431647 0.08854020 0.02453412</span></span>
+<span><span class="co">#&gt; 3:      x3 0.92079497 0.08252214 0.02453412</span></span>
+<span><span class="co">#&gt; 4:      x4 0.03191147 0.08884788 0.02453412</span></span></code></pre></div>
 <p>These are Monte Carlo standard errors of the <em>estimator</em> for
 the fixed trained model, test set, and reference subsample: they say how
 much the values would still move with more sampling, which is what
@@ -362,10 +376,10 @@ coalitions:</p>
 <span><span class="co">#&gt; Key: &lt;feature&gt;</span></span>
 <span><span class="co">#&gt;    feature   importance</span></span>
 <span><span class="co">#&gt;     &lt;char&gt;        &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:      x1  2.636791061</span></span>
-<span><span class="co">#&gt; 2:      x2  0.863743216</span></span>
-<span><span class="co">#&gt; 3:      x3  0.997765064</span></span>
-<span><span class="co">#&gt; 4:      x4 -0.002473804</span></span>
+<span><span class="co">#&gt; 1:      x1  3.022816581</span></span>
+<span><span class="co">#&gt; 2:      x2  0.664959263</span></span>
+<span><span class="co">#&gt; 3:      x3  0.728056911</span></span>
+<span><span class="co">#&gt; 4:      x4 -0.002839532</span></span>
 <span><span class="va">sage_exact</span><span class="op">$</span><span class="va">budget</span></span>
 <span><span class="co">#&gt;    estimator       unit requested  used n_evals n_rows converged</span></span>
 <span><span class="co">#&gt;       &lt;char&gt;     &lt;char&gt;     &lt;num&gt; &lt;num&gt;   &lt;num&gt;  &lt;num&gt;    &lt;lgcl&gt;</span></span>
@@ -412,11 +426,13 @@ are correlated.</p>
 <span></span>
 <span><span class="co"># Compute SAGE values</span></span>
 <span><span class="va">conditional_sage</span><span class="op">$</span><span class="fu">compute</span><span class="op">(</span>batch_size <span class="op">=</span> <span class="fl">5000L</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> The permutation estimator will evaluate 61 coalitions, at least as many as</span></span>
-<span><span class="co">#&gt;   enumerating all 16 (2^4) coalitions.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> The permutation estimator will make 20,313 (observation, coalition)</span></span>
+<span><span class="co">#&gt;   evaluations, at least the 5,328 needed to enumerate all 2^4 coalitions on 333</span></span>
+<span><span class="co">#&gt;   test observations.</span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> `estimator = "exact"` computes SAGE values without coalition-sampling error</span></span>
-<span><span class="co">#&gt;   at the same or lower cost (for <span style="color: #0000BB;">&lt;ConditionalSAGE&gt;</span>, oversampling can still be</span></span>
-<span><span class="co">#&gt;   deliberate; see the `estimator` docs).</span></span></code></pre></div>
+<span><span class="co">#&gt;   at the same or lower cost.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Exact values keep the sampler's Monte Carlo error, which raising `n_samples`</span></span>
+<span><span class="co">#&gt;   reduces.</span></span></code></pre></div>
 <p>Let’s visualize the conditional SAGE results:</p>
 <p><img src="sage-methods_files/figure-html/conditional-sage-plot-1.png" class="r-plt" alt="Bar chart with features on x-axis and SAGE values on y-axis. Bars colored by feature type (causal vs noise)." width="768"></p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">

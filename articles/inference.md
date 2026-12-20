@@ -494,18 +494,18 @@ cfi_arf_res = cfi_arf$importance(ci_method = "cpi")
 #> ℹ See `vignette("inference", package = "xplainfi")` for details.
 cfi_arf_res
 #> Key: <feature>
-#>    feature   importance           se statistic     p.value   conf_lower
-#>     <char>        <num>        <num>     <num>       <num>        <num>
-#> 1:      x1  4.044285644 0.0693916277 58.282040 0.000000000  3.908198155
-#> 2:      x2  0.006856456 0.0023740754  2.888053 0.003918033  0.002200535
-#> 3:      x3  1.747585238 0.0323011990 54.102798 0.000000000  1.684237696
-#> 4:      x4 -0.000582180 0.0005116255 -1.137903 0.255297527 -0.001585555
+#>    feature    importance           se statistic     p.value   conf_lower
+#>     <char>         <num>        <num>     <num>       <num>        <num>
+#> 1:      x1  4.0725559276 0.0702869214 57.941874 0.000000000  3.934712632
+#> 2:      x2  0.0069012305 0.0022257618  3.100615 0.001958135  0.002536175
+#> 3:      x3  1.7490284579 0.0321129410 54.464911 0.000000000  1.686050118
+#> 4:      x4 -0.0007102777 0.0005158485 -1.376911 0.168693789 -0.001721935
 #>      conf_upper
 #>           <num>
-#> 1: 4.1803731337
-#> 2: 0.0115123777
-#> 3: 1.8109327801
-#> 4: 0.0004211951
+#> 1: 4.2103992232
+#> 2: 0.0112662864
+#> 3: 1.8120067977
+#> 4: 0.0003013793
 
 # Rename columns to match cpi package output for comparison
 setnames(cfi_arf_res, c("importance", "conf_lower"), c("CPI", "ci.lo"))
@@ -570,12 +570,12 @@ specifically the Wilcoxon-, Fisher-, or binomial test:
 #> ℹ With bootstrap or subsampling, test observations are not i.i.d.
 #> ℹ See `vignette("inference", package = "xplainfi")` for details.
 #> Key: <feature>
-#>    feature   importance    se statistic    p.value   conf_lower   conf_upper
-#>     <char>        <num> <num>     <num>      <num>        <num>        <num>
-#> 1:      x1  4.044285644    NA   2000992 0.00000000 3.3096887486 3.5231735716
-#> 2:      x2  0.006856456    NA   1228176 0.00000000 0.0036493355 0.0056801550
-#> 3:      x3  1.747585238    NA   2000670 0.00000000 1.3988656777 1.4988176162
-#> 4:      x4 -0.000582180    NA   1065012 0.01250432 0.0001062227 0.0008677457
+#>    feature    importance    se statistic    p.value    conf_lower   conf_upper
+#>     <char>         <num> <num>     <num>      <num>         <num>        <num>
+#> 1:      x1  4.0725559276    NA   2000998 0.00000000  3.311310e+00 3.5315744892
+#> 2:      x2  0.0069012305    NA   1236186 0.00000000  3.762333e-03 0.0056787644
+#> 3:      x3  1.7490284579    NA   2000866 0.00000000  1.415259e+00 1.5152331244
+#> 4:      x4 -0.0007102777    NA   1046783 0.07315834 -2.409013e-05 0.0007312111
 # Fisher test with same default for B as in cpi()
 (cpi_res_fisher = cfi_arf$importance(ci_method = "cpi", test = "fisher", B = 1999))
 #> Warning: Observation-wise inference was validated with a single test set.
@@ -585,12 +585,12 @@ specifically the Wilcoxon-, Fisher-, or binomial test:
 #> ℹ With bootstrap or subsampling, test observations are not i.i.d.
 #> ℹ See `vignette("inference", package = "xplainfi")` for details.
 #> Key: <feature>
-#>    feature   importance    se    statistic p.value   conf_lower   conf_upper
-#>     <char>        <num> <num>        <num>   <num>        <num>        <num>
-#> 1:      x1  4.044285644    NA  4.044285644  0.0005  3.832263065 4.2552721488
-#> 2:      x2  0.006856456    NA  0.006856456  0.0025  0.002331908 0.0112049096
-#> 3:      x3  1.747585238    NA  1.747585238  0.0005  1.650433230 1.8452822956
-#> 4:      x4 -0.000582180    NA -0.000582180  0.2505 -0.001592239 0.0003824977
+#>    feature    importance    se     statistic p.value   conf_lower   conf_upper
+#>     <char>         <num> <num>         <num>   <num>        <num>        <num>
+#> 1:      x1  4.0725559276    NA  4.0725559276  0.0005  3.848309949 4.2872869360
+#> 2:      x2  0.0069012305    NA  0.0069012305  0.0025  0.002596364 0.0113115992
+#> 3:      x3  1.7490284579    NA  1.7490284579  0.0005  1.646820718 1.8503038981
+#> 4:      x4 -0.0007102777    NA -0.0007102777  0.1670 -0.001696862 0.0002909396
 (cpi_res_binom = cfi_arf$importance(ci_method = "cpi", test = "binomial"))
 #> Warning: Observation-wise inference was validated with a single test set.
 #> ! Current resampling has 5 iterations.
@@ -599,12 +599,12 @@ specifically the Wilcoxon-, Fisher-, or binomial test:
 #> ℹ With bootstrap or subsampling, test observations are not i.i.d.
 #> ℹ See `vignette("inference", package = "xplainfi")` for details.
 #> Key: <feature>
-#>    feature   importance    se statistic      p.value conf_lower conf_upper
-#>     <char>        <num> <num>     <num>        <num>      <num>      <num>
-#> 1:      x1  4.044285644    NA      1999 0.000000e+00  0.9972174  0.9999873
-#> 2:      x2  0.006856456    NA      1260 1.783486e-31  0.6084123  0.6512059
-#> 3:      x3  1.747585238    NA      1996 0.000000e+00  0.9948872  0.9994548
-#> 4:      x4 -0.000582180    NA      1133 2.955404e-09  0.5444474  0.5883574
+#>    feature    importance    se statistic      p.value conf_lower conf_upper
+#>     <char>         <num> <num>     <num>        <num>      <num>      <num>
+#> 1:      x1  4.0725559276    NA      1999 0.000000e+00  0.9972174  0.9999873
+#> 2:      x2  0.0069012305    NA      1258 5.176850e-31  0.6074020  0.6502191
+#> 3:      x3  1.7490284579    NA      1995 0.000000e+00  0.9941756  0.9991878
+#> 4:      x4 -0.0007102777    NA      1103 4.479924e-06  0.5293914  0.5734574
 
 rbindlist(
     list(
@@ -662,18 +662,18 @@ cfi_arf$importance(ci_method = "cpi", p_adjust = "BH")
 #> ℹ With bootstrap or subsampling, test observations are not i.i.d.
 #> ℹ See `vignette("inference", package = "xplainfi")` for details.
 #> Key: <feature>
-#>    feature   importance           se statistic     p.value   conf_lower
-#>     <char>        <num>        <num>     <num>       <num>        <num>
-#> 1:      x1  4.044285644 0.0693916277 58.282040 0.000000000  3.908198155
-#> 2:      x2  0.006856456 0.0023740754  2.888053 0.005224044  0.002200535
-#> 3:      x3  1.747585238 0.0323011990 54.102798 0.000000000  1.684237696
-#> 4:      x4 -0.000582180 0.0005116255 -1.137903 0.255297527 -0.001585555
+#>    feature    importance           se statistic     p.value   conf_lower
+#>     <char>         <num>        <num>     <num>       <num>        <num>
+#> 1:      x1  4.0725559276 0.0702869214 57.941874 0.000000000  3.934712632
+#> 2:      x2  0.0069012305 0.0022257618  3.100615 0.002610847  0.002536175
+#> 3:      x3  1.7490284579 0.0321129410 54.464911 0.000000000  1.686050118
+#> 4:      x4 -0.0007102777 0.0005158485 -1.376911 0.168693789 -0.001721935
 #>      conf_upper
 #>           <num>
-#> 1: 4.1803731337
-#> 2: 0.0115123777
-#> 3: 1.8109327801
-#> 4: 0.0004211951
+#> 1: 4.2103992232
+#> 2: 0.0112662864
+#> 3: 1.8120067977
+#> 4: 0.0003013793
 ```
 
 Note that multiplcity adjustment is in the general case limited to
@@ -726,12 +726,12 @@ loco$importance(
     aggregator = median # default spelled out explicitly
 )
 #> Key: <feature>
-#>    feature importance    se statistic      p.value  conf_lower conf_upper
-#>     <char>      <num> <num>     <num>        <num>       <num>      <num>
-#> 1:      x1 0.81225612    NA    215871 0.0000000000 0.820348863 1.01307429
-#> 2:      x2 0.01520154    NA    131881 0.0001541243 0.008028028 0.03348111
-#> 3:      x3 0.54781092    NA    212234 0.0000000000 0.530080929 0.64984624
-#> 4:      x4 0.03491820    NA    161711 0.0000000000 0.032776320 0.05476547
+#>    feature importance    se statistic      p.value conf_lower conf_upper
+#>     <char>      <num> <num>     <num>        <num>      <num>      <num>
+#> 1:      x1 0.86505538    NA    218094 0.000000e+00 0.88124996 1.06147814
+#> 2:      x2 0.02296981    NA    136330 2.179647e-06 0.01361793 0.04132409
+#> 3:      x3 0.58369358    NA    214323 0.000000e+00 0.56695954 0.69283800
+#> 4:      x4 0.03487003    NA    157829 0.000000e+00 0.02804301 0.04912314
 ```
 
 The `ci_method = "lei"` method works on observation-wise loss
@@ -769,8 +769,8 @@ loco$importance(
 #> Key: <feature>
 #>    feature importance          se statistic       p.value conf_lower conf_upper
 #>     <char>      <num>       <num>     <num>         <num>      <num>      <num>
-#> 1:      x1 0.98739703 0.035505917 27.809365 5.927253e-113 0.91768001 1.05711405
-#> 2:      x2 0.03090397 0.006890632  4.484926  8.589484e-06 0.01737399 0.04443395
-#> 3:      x3 0.62008650 0.022543449 27.506283 2.210494e-111 0.57582171 0.66435129
-#> 4:      x4 0.05813815 0.005337653 10.892082  3.089219e-25 0.04765749 0.06861880
+#> 1:      x1 1.02361633 0.033324506 30.716624 3.939571e-129 0.95818259 1.08905008
+#> 2:      x2 0.04103808 0.007234317  5.672695  2.096857e-08 0.02683326 0.05524289
+#> 3:      x3 0.65824933 0.022534731 29.210436 6.704273e-121 0.61400166 0.70249701
+#> 4:      x4 0.05060791 0.004928408 10.268613  9.197503e-23 0.04093083 0.06028500
 ```

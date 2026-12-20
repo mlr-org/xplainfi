@@ -114,11 +114,11 @@ cfi_int$importance(relation = "difference")
 #> Key: <feature>
 #>    feature  importance
 #>     <char>       <num>
-#> 1:  noise1 0.008809137
-#> 2:  noise2 0.013748898
-#> 3:      x1 2.245994900
-#> 4:      x2 2.043901809
-#> 5:      x3 1.947484663
+#> 1:  noise1 -0.01877759
+#> 2:  noise2  0.03128066
+#> 3:      x1  2.21691123
+#> 4:      x2  1.93923455
+#> 5:      x3  2.04421503
 ```
 
 Expected: CFI should show somewhat lower importance for x1 and x2
@@ -160,9 +160,9 @@ rfi_int_x1$compute()
 
 **RFI Results:**
 
-- **x1 given x2**: 2.133 (How important is x1 when we condition on x2)
-- **x2 given x1**: 2.046 (How important is x2 when we condition on x1)  
-- **x3 given x2**: 2.012 (How important is x3 when we condition on x2)
+- **x1 given x2**: 2.159 (How important is x1 when we condition on x2)
+- **x2 given x1**: 1.910 (How important is x2 when we condition on x1)  
+- **x3 given x2**: 2.050 (How important is x3 when we condition on x2)
 
 In the pure interaction case (y = 2·x1·x2 + x3), when we condition on
 one interacting feature, the other becomes extremely important because
@@ -206,8 +206,8 @@ int_ratio |>
 
 | feature | cfi_importance | pfi_importance | cfi_pfi_ratio |
 |:--------|---------------:|---------------:|--------------:|
-| x1      |          2.246 |          2.223 |         1.010 |
-| x2      |          2.044 |          2.149 |         0.951 |
+| x1      |          2.217 |          2.223 |         0.997 |
+| x2      |          1.939 |          2.149 |         0.902 |
 
 CFI vs PFI for Interacting Features {.table}
 
@@ -271,9 +271,9 @@ pfi_conf$importance()
 #> Key: <feature>
 #>        feature importance
 #>         <char>      <num>
-#> 1: independent   1.533338
-#> 2:       proxy   1.342385
-#> 3:          x1   3.841952
+#> 1: independent   1.577705
+#> 2:       proxy   1.343546
+#> 3:          x1   3.712899
 ```
 
 #### RFI Conditioning on Proxy
@@ -305,9 +305,9 @@ rfi_conf$importance()
 #> Key: <feature>
 #>        feature importance
 #>         <char>      <num>
-#> 1: independent   1.544812
+#> 1: independent   1.518730
 #> 2:       proxy   0.000000
-#> 3:          x1   1.813913
+#> 3:          x1   1.733921
 ```
 
 #### Also trying CFI for comparison
@@ -331,9 +331,9 @@ cfi_conf$importance()
 #> Key: <feature>
 #>        feature importance
 #>         <char>      <num>
-#> 1: independent  1.5540225
-#> 2:       proxy  0.3013105
-#> 3:          x1  1.8172011
+#> 1: independent  1.4985572
+#> 2:       proxy  0.2543646
+#> 3:          x1  1.6893827
 ```
 
 #### Observable Confounder Scenario
@@ -370,10 +370,10 @@ rfi_conf_obs$importance()
 #> Key: <feature>
 #>        feature  importance
 #>         <char>       <num>
-#> 1:  confounder  0.00000000
-#> 2: independent  1.57008110
-#> 3:       proxy -0.00931628
-#> 4:          x1  0.71805333
+#> 1:  confounder 0.000000000
+#> 2: independent 1.567476170
+#> 3:       proxy 0.009623733
+#> 4:          x1 0.529851929
 
 # Compare with PFI on the same data
 pfi_conf_obs <- PFI$new(
@@ -388,14 +388,14 @@ pfi_conf_obs$importance()
 #> Key: <feature>
 #>        feature importance
 #>         <char>      <num>
-#> 1:  confounder 1.50694601
-#> 2: independent 1.56980171
-#> 3:       proxy 0.05018959
-#> 4:          x1 2.73756516
+#> 1:  confounder 1.93223877
+#> 2: independent 1.57555649
+#> 3:       proxy 0.09125403
+#> 4:          x1 1.90690610
 ```
 
-- **x1 importance**: PFI = 2.738, RFI\|confounder = 0.718
-- **independent importance**: PFI = 1.570, RFI\|confounder = 1.570
+- **x1 importance**: PFI = 1.907, RFI\|confounder = 0.530
+- **independent importance**: PFI = 1.576, RFI\|confounder = 1.567
 
 When conditioning on the true confounder, RFI should show reduced
 importance for x1 (since much of its apparent importance was due to
@@ -435,9 +435,9 @@ conf_summary |>
 
 | feature     | pfi_importance | cfi_importance | rfi_proxy_importance | pfi_rfi_diff |
 |:------------|---------------:|---------------:|---------------------:|-------------:|
-| independent |          1.533 |          1.554 |                1.545 |       -0.011 |
-| proxy       |          1.342 |          0.301 |                0.000 |        1.342 |
-| x1          |          3.842 |          1.817 |                1.814 |        2.028 |
+| independent |          1.578 |          1.499 |                1.519 |        0.059 |
+| proxy       |          1.344 |          0.254 |                0.000 |        1.344 |
+| x1          |          3.713 |          1.689 |                1.734 |        1.979 |
 
 Effect of Conditioning on Proxy in Confounded Scenario {.table}
 
@@ -500,10 +500,10 @@ pfi_cor$importance()
 #> Key: <feature>
 #>    feature   importance
 #>     <char>        <num>
-#> 1:      x1 4.748661e+00
-#> 2:      x2 4.838957e-01
-#> 3:      x3 1.793481e+00
-#> 4:      x4 3.902144e-05
+#> 1:      x1  4.800203191
+#> 2:      x2  0.550526771
+#> 3:      x3  1.506885893
+#> 4:      x4 -0.001685762
 ```
 
 Expected: PFI will show high importance for BOTH x1 and x2, even though
@@ -532,10 +532,10 @@ cfi_cor$importance()
 #> Key: <feature>
 #>    feature   importance
 #>     <char>        <num>
-#> 1:      x1 1.6340493638
-#> 2:      x2 0.0583530983
-#> 3:      x3 1.7448212542
-#> 4:      x4 0.0005155318
+#> 1:      x1  1.784276448
+#> 2:      x2  0.061573871
+#> 3:      x3  1.514739184
+#> 4:      x4 -0.001953628
 ```
 
 Expected: CFI should show high importance for x1 (the true causal
@@ -572,8 +572,8 @@ rfi_cor_x2 <- RFI$new(
 rfi_cor_x2$compute()
 ```
 
-- **x2 given x1**: 0.045 (How much does x2 add when we already know x1?)
-- **x1 given x2**: 1.701 (How much does x1 add when we already know x2?)
+- **x2 given x1**: 0.063 (How much does x2 add when we already know x1?)
+- **x1 given x2**: 1.753 (How much does x1 add when we already know x2?)
 
 Expected: When conditioning on x1, the importance of x2 should be near
 zero (and vice versa) because they’re almost identical - knowing one
@@ -598,8 +598,8 @@ cor_ratio |>
 
 | feature |   CFI |   PFI | cfi_pfi_ratio |
 |:--------|------:|------:|--------------:|
-| x1      | 1.634 | 4.749 |         0.344 |
-| x2      | 0.058 | 0.484 |         0.121 |
+| x1      | 1.784 | 4.800 |         0.372 |
+| x2      | 0.062 | 0.551 |         0.112 |
 
 CFI vs PFI for Highly Correlated Features {.table}
 
@@ -726,11 +726,11 @@ comp_ind_wide[, .(
 
 | Feature      | Mean Importance | Coef. of Variation | Agreement Level |
 |:-------------|----------------:|-------------------:|:----------------|
-| important1   |           6.669 |              0.033 | High            |
-| important2   |           1.574 |              0.046 | High            |
-| important3   |           0.350 |              0.070 | High            |
-| unimportant1 |           0.001 |              1.520 | Low             |
-| unimportant2 |           0.002 |              1.857 | Low             |
+| important1   |           7.686 |              0.026 | High            |
+| important2   |           1.690 |              0.022 | High            |
+| important3   |           0.282 |              0.016 | High            |
+| unimportant1 |          -0.001 |             -4.244 | High            |
+| unimportant2 |          -0.003 |             -1.085 | High            |
 
 Method Agreement on Independent Features {.table}
 

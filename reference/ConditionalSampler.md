@@ -19,6 +19,8 @@ be extended by concrete implementations.
 
 - [`ConditionalSampler$sample_newdata()`](#method-ConditionalSampler-sample_newdata)
 
+- [`ConditionalSampler$sample_masked()`](#method-ConditionalSampler-sample_masked)
+
 - [`ConditionalSampler$clone()`](#method-ConditionalSampler-clone)
 
 Inherited methods
@@ -136,6 +138,44 @@ Sample from external data conditionally.
 #### Returns
 
 Modified copy with sampled feature(s).
+
+------------------------------------------------------------------------
+
+### `ConditionalSampler$sample_masked()`
+
+Sample from external data with a row-specific conditioning set. Row `i`
+of `newdata` resamples the features whose `mask[i, ]` is `FALSE`,
+conditionally on the features whose `mask[i, ]` is `TRUE`. Features that
+are not columns of `mask` are neither resampled nor conditioned on. The
+default groups rows by their mask and calls `$sample_newdata()` once per
+group; subclasses may override it with a single batched call.
+
+#### Usage
+
+    ConditionalSampler$sample_masked(newdata, mask, samples_per_row = 1L)
+
+#### Arguments
+
+- `newdata`:
+
+  ([`data.table`](https://rdrr.io/pkg/data.table/man/data.table.html))
+  External data to use.
+
+- `mask`:
+
+  (`logical` matrix) One row per row of `newdata` and one named column
+  per feature.
+
+- `samples_per_row`:
+
+  (`integer(1)`: `1L`) Number of independent samples per input row. See
+  [FeatureSampler](https://mlr-org.github.io/xplainfi/reference/FeatureSampler.md)`$sample()`
+  for output shape and ordering.
+
+#### Returns
+
+[data.table](https://rdrr.io/pkg/data.table/man/data.table.html) with
+`samples_per_row * nrow(newdata)` rows in draw-major order.
 
 ------------------------------------------------------------------------
 
