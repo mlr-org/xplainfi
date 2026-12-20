@@ -51,7 +51,8 @@ Creates a new instance of the PerturbationImportance class
       sampler = NULL,
       relation = "difference",
       n_repeats = 30L,
-      batch_size = NULL
+      batch_size = NULL,
+      refit_sampler = FALSE
     )
 
 #### Arguments
@@ -82,6 +83,12 @@ Creates a new instance of the PerturbationImportance class
   once. When `NULL`, predicts all `test_size * n_repeats` rows in one
   call. Use smaller values to reduce memory usage at the cost of more
   prediction calls. Can be overridden in `$compute()`.
+
+- `refit_sampler`:
+
+  (`logical(1)`: `FALSE`) Whether to fit a copy of the sampler on the
+  training rows of each resampling iteration, see
+  [CFI](https://mlr-org.github.io/xplainfi/reference/CFI.md).
 
 ------------------------------------------------------------------------
 

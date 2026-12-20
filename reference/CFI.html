@@ -69,6 +69,22 @@
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>CFI replaces feature values with conditional samples from the distribution of
 the feature given the other features. Any <a href="ConditionalSampler.html">ConditionalSampler</a> or <a href="KnockoffSampler.html">KnockoffSampler</a> can be used.</p><div class="section">
+<h3 id="which-rows-the-sampler-is-fitted-on">Which rows the sampler is fitted on<a class="anchor" aria-label="anchor" href="#which-rows-the-sampler-is-fitted-on"></a></h3>
+
+
+<p>By default the sampler is fitted once on all rows of the task, test rows included, and shared by all
+resampling iterations.
+A sampler that has seen a test row can return values close to that row's own value: a small leaf of
+<a href="ConditionalARFSampler.html">ConditionalARFSampler</a> or a small neighborhood of <a href="ConditionalKNNSampler.html">ConditionalKNNSampler</a> contains the row itself.
+Such draws carry less perturbation than draws from the conditional distribution, which shrinks CFI towards
+zero, the more so the smaller the leaves or neighborhoods.
+With <code>refit_sampler = TRUE</code>, each resampling iteration fits a copy of the sampler on its training rows only
+(see <a href="FeatureSampler.html">FeatureSampler</a><code>$fit()</code>) and samples the test rows from it.
+This is the procedure of cARFi (Blesch et al., 2025, Algorithm 1), and it costs one sampler fit per
+resampling iteration.</p>
+</div>
+
+<div class="section">
 <h3 id="statistical-inference">Statistical Inference<a class="anchor" aria-label="anchor" href="#statistical-inference"></a></h3>
 
 
@@ -136,7 +152,8 @@ see <code>vignette("inference", package = "xplainfi")</code>.</p>
 <span>  relation <span class="op">=</span> <span class="st">"difference"</span>,</span>
 <span>  n_repeats <span class="op">=</span> <span class="fl">30L</span>,</span>
 <span>  batch_size <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  sampler <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  sampler <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  refit_sampler <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h4>
@@ -145,6 +162,12 @@ see <code>vignette("inference", package = "xplainfi")</code>.</p>
 
       <dt><code>sampler</code></dt>
 <dd><p>(<a href="ConditionalSampler.html">ConditionalSampler</a>) Optional custom sampler. Defaults to instantiating <code>ConditionalARFSampler</code> internally with default parameters.</p></dd>
+
+      <dt><code>refit_sampler</code></dt>
+<dd><p>(<code>logical(1)</code>: <code>FALSE</code>) Whether to fit a copy of the sampler on the training rows of
+each resampling iteration (via <code>$fit()</code>), so it never sees the test rows it samples for.
+<code>TRUE</code> is the procedure of cARFi (Blesch et al., 2025), see Details.
+Not available for <a href="KnockoffSampler.html">KnockoffSampler</a>s.</p></dd>
 
 
 </dl><p></p></div>

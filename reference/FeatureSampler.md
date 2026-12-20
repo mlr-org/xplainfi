@@ -26,6 +26,13 @@ importance methods like PFI and CFI
   ([paradox::ParamSet](https://paradox.mlr-org.com/reference/ParamSet.html))
   Parameter set for the sampler.
 
+## Active bindings
+
+- `fit_row_ids`:
+
+  ([`integer()`](https://rdrr.io/r/base/integer.html)) Row IDs of the
+  stored task the sampler is fitted on, see `$fit()`.
+
 ## Methods
 
 ### Public methods
@@ -35,6 +42,8 @@ importance methods like PFI and CFI
 - [`FeatureSampler$sample()`](#method-FeatureSampler-sample)
 
 - [`FeatureSampler$sample_newdata()`](#method-FeatureSampler-sample_newdata)
+
+- [`FeatureSampler$fit()`](#method-FeatureSampler-fit)
 
 - [`FeatureSampler$print()`](#method-FeatureSampler-print)
 
@@ -120,6 +129,35 @@ Sample values for feature(s) using external data
 
   (`integer(1)`: `1L`) See `$sample()`. Output is
   `samples_per_row * nrow(newdata)` rows in draw-major order.
+
+------------------------------------------------------------------------
+
+### `FeatureSampler$fit()`
+
+Fit the sampler to a subset of the stored task's rows, replacing the fit
+on all rows made at construction. Sampling still looks up `row_ids` in
+the whole task, so rows outside the fit (e.g. test rows) can be sampled
+for without being part of the fit.
+[CFI](https://mlr-org.github.io/xplainfi/reference/CFI.md) and
+[RFI](https://mlr-org.github.io/xplainfi/reference/RFI.md) use this with
+`refit_sampler = TRUE` to fit a copy of the sampler on the training rows
+of each resampling iteration. Samplers without a fitted model (the
+marginal samplers) only record the rows.
+
+#### Usage
+
+    FeatureSampler$fit(row_ids = NULL)
+
+#### Arguments
+
+- `row_ids`:
+
+  ([`integer()`](https://rdrr.io/r/base/integer.html) \| `NULL`) Row IDs
+  of the stored task to fit on, or `NULL` for all rows.
+
+#### Returns
+
+The sampler, invisibly.
 
 ------------------------------------------------------------------------
 

@@ -105,7 +105,8 @@ In <em>2020 25th International Conference on Pattern Recognition (ICPR)</em>, 93
 <span>  relation <span class="op">=</span> <span class="st">"difference"</span>,</span>
 <span>  n_repeats <span class="op">=</span> <span class="fl">30L</span>,</span>
 <span>  batch_size <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  sampler <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  sampler <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  refit_sampler <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h4>
@@ -118,6 +119,10 @@ Default (<code>character(0)</code>) is equivalent to <code>PFI</code>. In <code>
 
       <dt><code>sampler</code></dt>
 <dd><p>(<a href="ConditionalSampler.html">ConditionalSampler</a>) Optional custom sampler. Defaults to <code>ConditionalARFSampler</code>.</p></dd>
+
+      <dt><code>refit_sampler</code></dt>
+<dd><p>(<code>logical(1)</code>: <code>FALSE</code>) Whether to fit a copy of the sampler on the training rows of
+each resampling iteration, see <a href="CFI.html">CFI</a>.</p></dd>
 
 
 </dl><p></p></div>

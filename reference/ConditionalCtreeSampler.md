@@ -111,6 +111,7 @@ Values.” *Artificial Intelligence*, **298**, 103502.
 
 Inherited methods
 
+- [`FeatureSampler$fit()`](https://mlr-org.github.io/xplainfi/reference/FeatureSampler.html#method-fit)
 - [`FeatureSampler$print()`](https://mlr-org.github.io/xplainfi/reference/FeatureSampler.html#method-print)
 - [`ConditionalSampler$sample()`](https://mlr-org.github.io/xplainfi/reference/ConditionalSampler.html#method-sample)
 - [`ConditionalSampler$sample_masked()`](https://mlr-org.github.io/xplainfi/reference/ConditionalSampler.html#method-sample_masked)

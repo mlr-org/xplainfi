@@ -64,7 +64,11 @@
 <div class="section level3">
 <h3 id="new-features-development-version">New features<a class="anchor" aria-label="anchor" href="#new-features-development-version"></a></h3>
 <ul><li>
+<code>CFI</code> and <code>RFI</code> gain a <code>refit_sampler</code> argument. With <code>TRUE</code>, each resampling iteration fits a copy of the sampler on its training rows and samples the test rows from it, as in cARFi (Blesch et al., 2025). By default the sampler stays fitted on all rows, which lets small ARF leaves or kNN neighborhoods return a test row’s own value and shrinks CFI towards zero. Not available for knockoff samplers.</li>
+<li>
 <code>ConditionalKNNSampler</code> gains a <code>distance</code> argument (<code>"auto"</code>, <code>"euclidean"</code>, <code>"gower"</code>) to force a distance metric instead of selecting one from the conditioning feature types. It was documented but not implemented.</li>
+<li>
+<code>FeatureSampler$fit()</code> is a new method that fits a sampler on a subset of its task’s rows, and <code>$fit_row_ids</code> reports them. <code>ConditionalARFSampler</code> refits its forest, <code>ConditionalGaussianSampler</code> its moments, and the ctree and kNN samplers draw only from those rows.</li>
 <li>
 <code>MarginalSAGE</code> and <code>ConditionalSAGE</code> gain an <code>estimator</code> argument selecting the Shapley-value estimator (<a href="https://github.com/mlr-org/xplainfi/issues/70" class="external-link">#70</a>).
 <ul><li>

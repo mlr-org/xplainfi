@@ -11,6 +11,25 @@ or
 [KnockoffSampler](https://mlr-org.github.io/xplainfi/reference/KnockoffSampler.md)
 can be used.
 
+### Which rows the sampler is fitted on
+
+By default the sampler is fitted once on all rows of the task, test rows
+included, and shared by all resampling iterations. A sampler that has
+seen a test row can return values close to that row's own value: a small
+leaf of
+[ConditionalARFSampler](https://mlr-org.github.io/xplainfi/reference/ConditionalARFSampler.md)
+or a small neighborhood of
+[ConditionalKNNSampler](https://mlr-org.github.io/xplainfi/reference/ConditionalKNNSampler.md)
+contains the row itself. Such draws carry less perturbation than draws
+from the conditional distribution, which shrinks CFI towards zero, the
+more so the smaller the leaves or neighborhoods. With
+`refit_sampler = TRUE`, each resampling iteration fits a copy of the
+sampler on its training rows only (see
+[FeatureSampler](https://mlr-org.github.io/xplainfi/reference/FeatureSampler.md)`$fit()`)
+and samples the test rows from it. This is the procedure of cARFi
+(Blesch et al., 2025, Algorithm 1), and it costs one sampler fit per
+resampling iteration.
+
 ### Statistical Inference
 
 Two approaches for statistical inference are primarily supported via
@@ -102,7 +121,8 @@ Creates a new instance of the CFI class
       relation = "difference",
       n_repeats = 30L,
       batch_size = NULL,
-      sampler = NULL
+      sampler = NULL,
+      refit_sampler = FALSE
     )
 
 #### Arguments
@@ -117,6 +137,14 @@ Creates a new instance of the CFI class
   ([ConditionalSampler](https://mlr-org.github.io/xplainfi/reference/ConditionalSampler.md))
   Optional custom sampler. Defaults to instantiating
   `ConditionalARFSampler` internally with default parameters.
+
+- `refit_sampler`:
+
+  (`logical(1)`: `FALSE`) Whether to fit a copy of the sampler on the
+  training rows of each resampling iteration (via `$fit()`), so it never
+  sees the test rows it samples for. `TRUE` is the procedure of cARFi
+  (Blesch et al., 2025), see Details. Not available for
+  [KnockoffSampler](https://mlr-org.github.io/xplainfi/reference/KnockoffSampler.md)s.
 
 ------------------------------------------------------------------------
 

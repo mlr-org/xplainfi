@@ -515,6 +515,26 @@ The kNN sampler finds the k most similar observations (based on
 conditioning features) and samples from their feature values. The
 distance metric is chosen automatically based on feature types.
 
+### Fitting on the training rows
+
+Conditional samplers are fitted on all rows of their task at
+construction. When a row the sampler has seen is sampled for, its draws
+can stay close to its own value: with `k = 3`, the row is one of its own
+three nearest neighbors, and a small ARF leaf can contain it too.
+`$fit()` refits a sampler on a subset of rows, while `$sample()` still
+accepts any row of the task:
+
+``` r
+
+knn = ConditionalKNNSampler$new(task_numeric, k = 3)
+knn$fit(row_ids = 1:150)
+sampled = knn$sample("x1", row_ids = 151:160, conditioning_set = c("x2", "x3"))
+```
+
+`CFI` and `RFI` do this per resampling iteration with
+`refit_sampler = TRUE`, as in cARFi (Blesch et al., 2025), so the
+sampler never sees the test rows.
+
 ## Knockoff Samplers
 
 Now that we’ve seen conditional samplers, we can understand an important
@@ -560,11 +580,11 @@ data.table(
 )
 #>    x1_original x1_knockoff x2_original x2_knockoff
 #>          <num>       <num>       <num>       <num>
-#> 1:  -1.0506838  -0.2951451  -0.5272128  -0.9604801
-#> 2:  -2.0680921  -1.9685832  -1.2991235  -2.6572918
-#> 3:   1.1365600   1.6336655   1.3031674   1.6434263
-#> 4:  -1.6750075  -0.8364779  -1.1771093  -1.5229923
-#> 5:  -0.3570559  -0.7763726  -0.3692326  -0.6485956
+#> 1:  -1.0506838   0.1920566  -0.5272128  -0.4480988
+#> 2:  -2.0680921  -0.9646875  -1.2991235  -1.7106588
+#> 3:   1.1365600   0.2468038   1.3031674   0.2319766
+#> 4:  -1.6750075  -1.2841485  -1.1771093  -1.9022076
+#> 5:  -0.3570559   0.3647655  -0.3692326   0.5923578
 ```
 
 Key properties of knockoffs:

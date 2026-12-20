@@ -597,6 +597,23 @@ conditioning features) and samples from their feature values. The
 distance metric is chosen automatically based on feature types.</p>
 </div>
 </div>
+<div class="section level3">
+<h3 id="fitting-on-the-training-rows">Fitting on the training rows<a class="anchor" aria-label="anchor" href="#fitting-on-the-training-rows"></a>
+</h3>
+<p>Conditional samplers are fitted on all rows of their task at
+construction. When a row the sampler has seen is sampled for, its draws
+can stay close to its own value: with <code>k = 3</code>, the row is one
+of its own three nearest neighbors, and a small ARF leaf can contain it
+too. <code>$fit()</code> refits a sampler on a subset of rows, while
+<code>$sample()</code> still accepts any row of the task:</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">knn</span> <span class="op">=</span> <span class="va"><a href="../reference/ConditionalKNNSampler.html">ConditionalKNNSampler</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span><span class="va">task_numeric</span>, k <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="va">knn</span><span class="op">$</span><span class="fu">fit</span><span class="op">(</span>row_ids <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">150</span><span class="op">)</span></span>
+<span><span class="va">sampled</span> <span class="op">=</span> <span class="va">knn</span><span class="op">$</span><span class="fu">sample</span><span class="op">(</span><span class="st">"x1"</span>, row_ids <span class="op">=</span> <span class="fl">151</span><span class="op">:</span><span class="fl">160</span>, conditioning_set <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x2"</span>, <span class="st">"x3"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p><code>CFI</code> and <code>RFI</code> do this per resampling
+iteration with <code>refit_sampler = TRUE</code>, as in cARFi (Blesch et
+al., 2025), so the sampler never sees the test rows.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="knockoff-samplers">Knockoff Samplers<a class="anchor" aria-label="anchor" href="#knockoff-samplers"></a>
@@ -622,7 +639,7 @@ general importance</li>
 <h3 id="gaussian-knockoffs">Gaussian Knockoffs<a class="anchor" aria-label="anchor" href="#gaussian-knockoffs"></a>
 </h3>
 <p>For multivariate Gaussian data, we can construct exact knockoffs:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Create Gaussian knockoff sampler (using task_numeric from earlier)</span></span>
 <span><span class="va">knockoff</span> <span class="op">=</span> <span class="va"><a href="../reference/KnockoffGaussianSampler.html">KnockoffGaussianSampler</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span><span class="va">task_numeric</span><span class="op">)</span></span>
 <span></span>
@@ -642,11 +659,11 @@ general importance</li>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt;    x1_original x1_knockoff x2_original x2_knockoff</span></span>
 <span><span class="co">#&gt;          &lt;num&gt;       &lt;num&gt;       &lt;num&gt;       &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:  -1.0506838  -0.2951451  -0.5272128  -0.9604801</span></span>
-<span><span class="co">#&gt; 2:  -2.0680921  -1.9685832  -1.2991235  -2.6572918</span></span>
-<span><span class="co">#&gt; 3:   1.1365600   1.6336655   1.3031674   1.6434263</span></span>
-<span><span class="co">#&gt; 4:  -1.6750075  -0.8364779  -1.1771093  -1.5229923</span></span>
-<span><span class="co">#&gt; 5:  -0.3570559  -0.7763726  -0.3692326  -0.6485956</span></span></code></pre></div>
+<span><span class="co">#&gt; 1:  -1.0506838   0.1920566  -0.5272128  -0.4480988</span></span>
+<span><span class="co">#&gt; 2:  -2.0680921  -0.9646875  -1.2991235  -1.7106588</span></span>
+<span><span class="co">#&gt; 3:   1.1365600   0.2468038   1.3031674   0.2319766</span></span>
+<span><span class="co">#&gt; 4:  -1.6750075  -1.2841485  -1.1771093  -1.9022076</span></span>
+<span><span class="co">#&gt; 5:  -0.3570559   0.3647655  -0.3692326   0.5923578</span></span></code></pre></div>
 <p>Key properties of knockoffs:</p>
 <ul>
 <li>Different values but similar statistical properties</li>
@@ -660,7 +677,7 @@ particularly relevant for conditional independence testing as
 implemented in the <a href="https://cran.r-project.org/package=cpi" class="external-link">cpi
 package</a>. You can combine knockoff samplers with CFI and perform
 inference:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># CFI with knockoff sampler for conditional independence testing</span></span>
 <span><span class="va">cfi_knockoff</span> <span class="op">=</span> <span class="va"><a href="../reference/CFI.html">CFI</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span></span>
 <span>    task <span class="op">=</span> <span class="va">task_numeric</span>,</span>

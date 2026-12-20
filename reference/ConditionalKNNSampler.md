@@ -116,6 +116,7 @@ Microarrays.” *Bioinformatics*, **17**(6), 520–525.
 
 Inherited methods
 
+- [`FeatureSampler$fit()`](https://mlr-org.github.io/xplainfi/reference/FeatureSampler.html#method-fit)
 - [`FeatureSampler$print()`](https://mlr-org.github.io/xplainfi/reference/FeatureSampler.html#method-print)
 - [`ConditionalSampler$sample_masked()`](https://mlr-org.github.io/xplainfi/reference/ConditionalSampler.html#method-sample_masked)
 

@@ -53,6 +53,7 @@ which subclasses must implement.
 
 Inherited methods
 
+- [`FeatureSampler$fit()`](https://mlr-org.github.io/xplainfi/reference/FeatureSampler.html#method-fit)
 - [`FeatureSampler$initialize()`](https://mlr-org.github.io/xplainfi/reference/FeatureSampler.html#method-initialize)
 - [`FeatureSampler$print()`](https://mlr-org.github.io/xplainfi/reference/FeatureSampler.html#method-print)
 

@@ -55,7 +55,8 @@ Creates a new instance of the RFI class
       relation = "difference",
       n_repeats = 30L,
       batch_size = NULL,
-      sampler = NULL
+      sampler = NULL,
+      refit_sampler = FALSE
     )
 
 #### Arguments
@@ -76,6 +77,12 @@ Creates a new instance of the RFI class
 
   ([ConditionalSampler](https://mlr-org.github.io/xplainfi/reference/ConditionalSampler.md))
   Optional custom sampler. Defaults to `ConditionalARFSampler`.
+
+- `refit_sampler`:
+
+  (`logical(1)`: `FALSE`) Whether to fit a copy of the sampler on the
+  training rows of each resampling iteration, see
+  [CFI](https://mlr-org.github.io/xplainfi/reference/CFI.md).
 
 ------------------------------------------------------------------------
 
