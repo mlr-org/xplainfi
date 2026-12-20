@@ -385,7 +385,8 @@ SAGE = R6Class(
       # shape, so the resampling aggregation below is estimator-agnostic. Only the first
       # iteration tracks convergence and may stop early; the remaining iterations reuse
       # the budget it actually spent, which keeps them comparable.
-      score_iter = function(learner, test_dt, track_convergence) {
+      score_iter = function(iter, learner, test_dt, track_convergence) {
+        private$.prepare_iteration(iter)
         if (estimator == "exact") {
           private$.compute_sage_scores_exact(learner = learner, test_dt = test_dt, batch_size = batch_size)
         } else if (estimator == "kernel") {
@@ -426,7 +427,9 @@ SAGE = R6Class(
         early_stopping = early_stopping,
         conditional = inherits(self, "ConditionalSAGE")
       )
+      on.exit(private$.prepare_iteration(NULL), add = TRUE)
       first_result = score_iter(
+        iter = iter_for_convergence,
         learner = rr$learners[[iter_for_convergence]],
         test_dt = test_dt_first,
         track_convergence = TRUE
@@ -442,6 +445,7 @@ SAGE = R6Class(
       if (self$resampling$iters > 1) {
         remaining_results = lapply(seq_len(self$resampling$iters)[-iter_for_convergence], \(iter) {
           score_iter(
+            iter = iter,
             learner = rr$learners[[iter]],
             test_dt = self$task$data(rows = rr$resampling$test_set(iter)),
             track_convergence = FALSE
@@ -668,6 +672,11 @@ SAGE = R6Class(
 
     # This function computes the SAGE values for a single resampling iteration.
     # It iterates through permutations of features, evaluates coalitions, and calculates marginal contributions.
+    # Called before each resampling iteration is scored, and with `NULL` once all are done.
+    .prepare_iteration = function(iter) {
+      invisible(NULL)
+    },
+
     .compute_sage_scores = function(
       learner,
       test_dt,

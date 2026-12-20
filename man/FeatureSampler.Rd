@@ -115,8 +115,8 @@ rows in draw-major order.}
 construction.
 Sampling still looks up \code{row_ids} in the whole task, so rows outside the fit (e.g. test rows) can be
 sampled for without being part of the fit.
-\link{CFI} and \link{RFI} use this with \code{refit_sampler = TRUE} to fit a copy of the sampler on the training rows of
-each resampling iteration.
+\link{CFI}, \link{RFI}, and \link{ConditionalSAGE} use this with \code{refit_sampler = TRUE} to fit a copy of the sampler on the
+training rows of each resampling iteration.
 Samplers without a fitted model (the marginal samplers) only record the rows.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}

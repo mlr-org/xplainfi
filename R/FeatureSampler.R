@@ -68,8 +68,8 @@ FeatureSampler = R6Class(
     #' construction.
     #' Sampling still looks up `row_ids` in the whole task, so rows outside the fit (e.g. test rows) can be
     #' sampled for without being part of the fit.
-    #' [CFI] and [RFI] use this with `refit_sampler = TRUE` to fit a copy of the sampler on the training rows of
-    #' each resampling iteration.
+    #' [CFI], [RFI], and [ConditionalSAGE] use this with `refit_sampler = TRUE` to fit a copy of the sampler on the
+    #' training rows of each resampling iteration.
     #' Samplers without a fitted model (the marginal samplers) only record the rows.
     #' @param row_ids (`integer()` | `NULL`) Row IDs of the stored task to fit on, or `NULL` for all rows.
     #' @return The sampler, invisibly.

@@ -380,3 +380,35 @@ test_that("SAGE supports binary probability measures", {
   sage$compute()
   expect_importance_dt(sage$importance(), features = task$feature_names)
 })
+
+test_that("ConditionalSAGE with refit_sampler fits a sampler copy on each iteration's training rows", {
+  set.seed(7716)
+  task = sim_dgp_correlated(n = 60)
+  fitted_rows = list()
+  LoggingKNN = R6::R6Class(
+    "LoggingKNN",
+    inherit = ConditionalKNNSampler,
+    public = list(
+      fit = function(row_ids = NULL) {
+        fitted_rows[[length(fitted_rows) + 1L]] <<- row_ids
+        super$fit(row_ids)
+      }
+    )
+  )
+  sampler = LoggingKNN$new(task, k = 3L)
+  resampling = rsmp("cv", folds = 2L)$instantiate(task)
+  sage = ConditionalSAGE$new(
+    task,
+    lrn("regr.rpart"),
+    resampling = resampling,
+    sampler = sampler,
+    estimator = "exact",
+    n_samples = 2L,
+    refit_sampler = TRUE
+  )
+  sage$compute()
+  expect_importance_dt(sage$importance(), features = task$feature_names)
+  expect_identical(fitted_rows, list(resampling$train_set(1L), resampling$train_set(2L)))
+  expect_identical(sampler$fit_row_ids, task$row_ids)
+  expect_null(sage$.__enclos_env__$private$.iter_sampler)
+})

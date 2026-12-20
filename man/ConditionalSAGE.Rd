@@ -96,7 +96,8 @@ sage_custom$compute()
   early_stopping = NULL,
   se_threshold = 0.025,
   min_permutations = 10L,
-  check_interval = 1L
+  check_interval = 1L,
+  refit_sampler = FALSE
 )}
     \if{html}{\out{</div>}}
   }
@@ -106,6 +107,9 @@ sage_custom$compute()
       \item{\code{task, learner, measure, resampling, features, estimator, n_permutations, n_coalitions, max_features}}{Passed to \link{SAGE}.}
       \item{\code{sampler}}{(\link{ConditionalSampler}) Optional custom sampler. Defaults to \link{ConditionalARFSampler}.}
       \item{\code{batch_size, n_samples, early_stopping, se_threshold, min_permutations, check_interval}}{Passed to \link{SAGE}.}
+      \item{\code{refit_sampler}}{(\code{logical(1)}: \code{FALSE}) Whether to fit a copy of the sampler on the training rows of
+each resampling iteration (via \verb{$fit()}), so it never sees the test rows it samples for.
+See \link{CFI} for why this matters with small ARF leaves or kNN neighborhoods.}
     }
     \if{html}{\out{</div>}}
   }
