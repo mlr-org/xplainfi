@@ -265,18 +265,21 @@ sage_inform_budget_vs_exact = function(
   if (pairs < pairs_exact) {
     return(invisible(NULL))
   }
+  fmt = function(x) format(x, big.mark = ",", scientific = FALSE, trim = TRUE)
+  pairs_txt = fmt(pairs)
+  exact_txt = fmt(pairs_exact)
   msg = if (early_stopping) {
     c(
-      "i" = "The {estimator} estimator may stop early, but its budget allows {pairs} (observation, coalition)
-             evaluations, at least the {pairs_exact} needed to enumerate all 2^{m} coalitions on {n_test} test
-             observations.",
+      "i" = "The {estimator} estimator may stop early, but its budget allows {pairs_txt} (observation, coalition)
+             evaluations, at least the {exact_txt} needed to enumerate all 2^{m} coalitions on {n_test} test
+             observation{?s}.",
       "i" = "{.code estimator = \"exact\"} computes SAGE values without coalition-sampling error at no more
              than the cost of this budget."
     )
   } else {
     c(
-      "i" = "The {estimator} estimator will make {pairs} (observation, coalition) evaluations, at least the
-             {pairs_exact} needed to enumerate all 2^{m} coalitions on {n_test} test observations.",
+      "i" = "The {estimator} estimator will make {pairs_txt} (observation, coalition) evaluations, at least the
+             {exact_txt} needed to enumerate all 2^{m} coalitions on {n_test} test observation{?s}.",
       "i" = "{.code estimator = \"exact\"} computes SAGE values without coalition-sampling error at the same
              or lower cost."
     )

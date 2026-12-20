@@ -29,6 +29,8 @@ resampling-based \code{ci_method}s of \verb{$importance()} for that), and a feat
 SEs from zero only means the computation has converged, not that the feature matters.
 For the permutation estimator the SE is the sample standard error of the per-permutation marginal
 contributions.
+For \link{ConditionalSAGE}, both sampling estimators add the sampling error of the empty coalition's loss, which
+all draws of a run share (see \code{early_stopping}).
 For the kernel estimator it follows from the multivariate central limit theorem for the estimated
 regression targets, \verb{Cov(phi) = C Cov(b) C^T / n} (their Eqs. 10-13), so it covers the coalition draws
 and the test observations they are paired with (both are sampled with replacement from the fixed test
@@ -47,7 +49,8 @@ It is also often the cheapest choice there: it evaluates \code{2^n_features * n_
 pairs, while the kernel estimator evaluates two per draw and typically needs \code{1e4} to \code{1e5} draws to
 converge, so with few features or a small test set enumeration costs no more and removes the
 coalition-sampling error.
-\verb{$compute()} points this out in a message when the sampling budget is at least the cost of enumeration.
+\verb{$compute()} points this out in a message when the sampling budget is at least the cost of enumeration, for 3 to 12
+features.
 "Exact" refers to coalition sampling only: the marginalization error controlled by \code{n_samples} remains,
 and for \link{ConditionalSAGE} the value function itself is a Monte Carlo estimate of the sampler.
 
@@ -58,8 +61,9 @@ Coalitions are drawn from the Shapley kernel (size \code{k} with probability pro
 uniform within size) together with their complement (paired sampling, their Section 4.2), and each
 draw is paired with a single test observation drawn with replacement, whose observation-wise loss is
 the value-function sample.
-Consequently the kernel estimator requires a measure with an observation-wise loss
-(\code{"obs_loss"} in \code{measure$properties}, e.g. \code{regr.mse} or \code{classif.logloss}, but not \code{classif.auc}), and
+Consequently the kernel estimator requires a measure
+whose score is the mean of the observation-wise losses (\code{"obs_loss"} in \code{measure$properties}, e.g. \code{regr.mse} or
+\code{classif.logloss}, but not \code{classif.auc} or \code{regr.rmse}), and
 each coalition evaluation costs \code{n_samples} model rows rather than \code{n_test * n_samples} as for the other
 estimators, which evaluate every coalition on the whole test set.
 For such measures the kernel estimator targets the same SAGE values as the permutation and exact
@@ -199,8 +203,8 @@ error.
 Their costs are comparable through \verb{$budget$n_rows}, the number of model rows predicted; see Details
 for why the kernel estimator's coalition evaluations are cheaper than the others'.
 \verb{$compute()} points out in a message (silenced by \code{xplain_opt(verbose = FALSE)}) when the sampling
-budget meets or exceeds the exact estimator's cost, since enumeration then removes the
-coalition-sampling error at no extra cost.}
+budget meets or exceeds the exact estimator's cost (for 3 to 12 features), since enumeration then
+removes the coalition-sampling error at no extra cost.}
       \item{\code{n_permutations}}{(\code{integer(1)}: \code{NULL}) Number of permutations for \code{estimator = "permutation"}.
 Each permutation evaluates one coalition per feature, so the cost is \code{1 + n_permutations * n_features}
 evaluated coalitions.
@@ -276,14 +280,15 @@ Permutation estimator only.}
     \describe{
       \item{\code{store_backends}}{(\code{logical(1)}) Whether to store data backends.}
       \item{\code{batch_size}}{(\code{integer(1)}: \code{5000L}) Maximum number of observations to process in a single prediction call.}
-      \item{\code{early_stopping}}{(\code{logical(1)}: \code{FALSE}) Whether to check for convergence and stop early.}
-      \item{\code{se_threshold}}{(\code{numeric(1)}: \code{0.025}) Convergence threshold for relative standard error.
-SE is normalized by the range of importance values (max - min) to make convergence
-detection scale-invariant. Default \code{0.025} means convergence when relative SE < 2.5\%.}
-      \item{\code{min_permutations}}{(\code{integer(1)}: \code{10L}) Minimum permutations before checking convergence.}
-      \item{\code{check_interval}}{(\code{integer(1)}: \code{1L}) Check convergence every N permutations.
-The convergence arguments only apply to \code{estimator = "permutation"}; passing them for another
-estimator is a warning.}
+      \item{\code{early_stopping}}{(\code{logical(1)} | \code{NULL}) Whether to stop once the convergence criterion is met.
+Overrides the value set at construction, see there for the defaults.}
+      \item{\code{se_threshold}}{(\code{numeric(1)} | \code{NULL}) Convergence threshold for relative standard error, see
+construction.}
+      \item{\code{min_permutations}}{(\code{integer(1)} | \code{NULL}) Minimum permutations before checking convergence.}
+      \item{\code{check_interval}}{(\code{integer(1)} | \code{NULL}) Check convergence every N permutations.
+\code{early_stopping} and \code{se_threshold} apply to the permutation and kernel estimators,
+\code{min_permutations} and \code{check_interval} to the permutation estimator only.
+Passing one that the estimator ignores is a warning.}
     }
     \if{html}{\out{</div>}}
   }

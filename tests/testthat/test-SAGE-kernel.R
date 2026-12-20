@@ -97,6 +97,7 @@ test_that("MarginalSAGE kernel with a single feature returns the total", {
   sage$compute()
   expect_importance_dt(sage$importance(), features = "important4")
   expect_equal(sage$budget$used, 0)
+  expect_true(sage$converged)
 })
 
 test_that("kernel estimator converges to the exact estimator", {
@@ -347,6 +348,10 @@ test_that("kernel estimator guards its arguments", {
   expect_error(MarginalSAGE$new(task, learner, n_coalitions = 50L), "n_permutations")
   expect_error(MarginalSAGE$new(task, learner, estimator = "exact", n_coalitions = 50L), "no sampling budget")
   expect_error(MarginalSAGE$new(task, learner, msr("regr.rsq"), estimator = "kernel"), "observation-wise loss")
+  expect_error(
+    MarginalSAGE$new(task, learner, msr("regr.rmse"), estimator = "kernel", n_coalitions = 20L)$compute(),
+    "mean of its observation-wise losses"
+  )
   expect_warning(MarginalSAGE$new(task, learner, estimator = "kernel", min_permutations = 5L), "ignored")
   expect_no_warning(MarginalSAGE$new(task, learner, estimator = "kernel", early_stopping = TRUE, se_threshold = 0.1))
   expect_error(

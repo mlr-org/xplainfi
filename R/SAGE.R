@@ -25,6 +25,8 @@
 #' SEs from zero only means the computation has converged, not that the feature matters.
 #' For the permutation estimator the SE is the sample standard error of the per-permutation marginal
 #' contributions.
+#' For [ConditionalSAGE], both sampling estimators add the sampling error of the empty coalition's loss, which
+#' all draws of a run share (see `early_stopping`).
 #' For the kernel estimator it follows from the multivariate central limit theorem for the estimated
 #' regression targets, `Cov(phi) = C Cov(b) C^T / n` (their Eqs. 10-13), so it covers the coalition draws
 #' and the test observations they are paired with (both are sampled with replacement from the fixed test
@@ -43,7 +45,8 @@
 #' pairs, while the kernel estimator evaluates two per draw and typically needs `1e4` to `1e5` draws to
 #' converge, so with few features or a small test set enumeration costs no more and removes the
 #' coalition-sampling error.
-#' `$compute()` points this out in a message when the sampling budget is at least the cost of enumeration.
+#' `$compute()` points this out in a message when the sampling budget is at least the cost of enumeration, for 3 to 12
+#' features.
 #' "Exact" refers to coalition sampling only: the marginalization error controlled by `n_samples` remains,
 #' and for [ConditionalSAGE] the value function itself is a Monte Carlo estimate of the sampler.
 #'
@@ -54,8 +57,9 @@
 #' uniform within size) together with their complement (paired sampling, their Section 4.2), and each
 #' draw is paired with a single test observation drawn with replacement, whose observation-wise loss is
 #' the value-function sample.
-#' Consequently the kernel estimator requires a measure with an observation-wise loss
-#' (`"obs_loss"` in `measure$properties`, e.g. `regr.mse` or `classif.logloss`, but not `classif.auc`), and
+#' Consequently the kernel estimator requires a measure
+#' whose score is the mean of the observation-wise losses (`"obs_loss"` in `measure$properties`, e.g. `regr.mse` or
+#' `classif.logloss`, but not `classif.auc` or `regr.rmse`), and
 #' each coalition evaluation costs `n_samples` model rows rather than `n_test * n_samples` as for the other
 #' estimators, which evaluate every coalition on the whole test set.
 #' For such measures the kernel estimator targets the same SAGE values as the permutation and exact
@@ -111,8 +115,8 @@ SAGE = R6Class(
     #'   Their costs are comparable through `$budget$n_rows`, the number of model rows predicted; see Details
     #'   for why the kernel estimator's coalition evaluations are cheaper than the others'.
     #'   `$compute()` points out in a message (silenced by `xplain_opt(verbose = FALSE)`) when the sampling
-    #'   budget meets or exceeds the exact estimator's cost, since enumeration then removes the
-    #'   coalition-sampling error at no extra cost.
+    #'   budget meets or exceeds the exact estimator's cost (for 3 to 12 features), since enumeration then
+    #'   removes the coalition-sampling error at no extra cost.
     #' @param n_permutations (`integer(1)`: `NULL`) Number of permutations for `estimator = "permutation"`.
     #'   Each permutation evaluates one coalition per feature, so the cost is `1 + n_permutations * n_features`
     #'   evaluated coalitions.
@@ -302,14 +306,15 @@ SAGE = R6Class(
     #' Compute SAGE values.
     #' @param store_backends (`logical(1)`) Whether to store data backends.
     #' @param batch_size (`integer(1)`: `5000L`) Maximum number of observations to process in a single prediction call.
-    #' @param early_stopping (`logical(1)`: `FALSE`) Whether to check for convergence and stop early.
-    #' @param se_threshold (`numeric(1)`: `0.025`) Convergence threshold for relative standard error.
-    #'   SE is normalized by the range of importance values (max - min) to make convergence
-    #'   detection scale-invariant. Default `0.025` means convergence when relative SE < 2.5%.
-    #' @param min_permutations (`integer(1)`: `10L`) Minimum permutations before checking convergence.
-    #' @param check_interval (`integer(1)`: `1L`) Check convergence every N permutations.
-    #'   The convergence arguments only apply to `estimator = "permutation"`; passing them for another
-    #'   estimator is a warning.
+    #' @param early_stopping (`logical(1)` | `NULL`) Whether to stop once the convergence criterion is met.
+    #'   Overrides the value set at construction, see there for the defaults.
+    #' @param se_threshold (`numeric(1)` | `NULL`) Convergence threshold for relative standard error, see
+    #'   construction.
+    #' @param min_permutations (`integer(1)` | `NULL`) Minimum permutations before checking convergence.
+    #' @param check_interval (`integer(1)` | `NULL`) Check convergence every N permutations.
+    #'   `early_stopping` and `se_threshold` apply to the permutation and kernel estimators,
+    #'   `min_permutations` and `check_interval` to the permutation estimator only.
+    #'   Passing one that the estimator ignores is a warning.
     compute = function(
       store_backends = TRUE,
       batch_size = NULL,
@@ -724,7 +729,8 @@ SAGE = R6Class(
 
         checkpoint_coalitions = sage_growing_coalitions(checkpoint_permutations)
         firsts = vapply(checkpoint_permutations, `[`, character(1), 1L)
-        n_first[firsts] = n_first[firsts] + 1
+        # Indexed `+ 1` would count a feature once per checkpoint, however many permutations start with it.
+        n_first = n_first + tabulate(match(firsts, names(n_first)), nbins = length(n_first))
 
         # Progress: one tick per checkpoint (unchanged cadence).
         current_checkpoint = current_checkpoint + 1
@@ -879,7 +885,17 @@ SAGE = R6Class(
       # Anchors on the whole test set: V(empty) = 0 and V(full) = total = null - loss(full).
       null = private$.null_loss(learner, test_dt, batch_size)
       null_loss = null$loss
-      total = null_loss - private$.evaluate_coalitions_batch(learner, test_dt, list(features), batch_size)
+      full_loss = private$.evaluate_coalitions_batch(learner, test_dt, list(features), batch_size)
+      # The kernel averages observation-wise losses, so the measure's score must be their mean
+      # (not so for e.g. RMSE, whose observation-wise loss is the squared error).
+      full_obs = private$.evaluate_pairs_batch(learner, test_dt, matrix(1L, n_test, m), batch_size)
+      if (!isTRUE(all.equal(mean(full_obs), full_loss))) {
+        cli::cli_abort(c(
+          "The kernel estimator requires a measure whose score is the mean of its observation-wise losses.",
+          "i" = "Measure {.val {self$measure$id}} is not, use e.g. {.code msr(\"regr.mse\")} or the exact or permutation estimator."
+        ))
+      }
+      total = null_loss - full_loss
 
       history_row = function(n_done, phi, se = NA_real_) {
         data.table(
@@ -897,7 +913,12 @@ SAGE = R6Class(
       if (m == 1L) {
         return(list(
           scores = data.table(feature = features, importance = total),
-          convergence_data = list(convergence_history = history_row(0L, total), converged = FALSE, budget_used = 0L)
+          # Exact up to the empty coalition's sampling error, which ConditionalSAGE carries.
+          convergence_data = list(
+            convergence_history = history_row(0L, total, se = sqrt(null$var)),
+            converged = TRUE,
+            budget_used = 0L
+          )
         ))
       }
 
@@ -1219,8 +1240,11 @@ SAGE = R6Class(
       # task/model context, non-decomposable measures like AUC) takes
       # the canonical Prediction$score() path, so correctness holds for
       # every measure.
+      # Binary measures take the positive class's probability as a vector, not the matrix, so
+      # they go through Prediction$score().
       direct = !is.null(measure$fun) &&
         "obs_loss" %in% measure$properties &&
+        !"twoclass" %in% measure$task_properties &&
         ((!is_classif && measure$predict_type == "response") ||
           (is_classif && measure$predict_type == "prob"))
 
