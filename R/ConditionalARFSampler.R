@@ -118,26 +118,8 @@ ConditionalARFSampler = R6Class(
         foreach::registerDoSEQ()
       }
 
-      # Fit ARF model on the task data, features only
-      task_data = self$task$data(cols = self$task$feature_names)
-
-      # Train ARF and estimate distribution parameters
-      self$arf_model = arf::adversarial_rf(
-        x = task_data,
-        num_trees = num_trees,
-        min_node_size = min_node_size,
-        verbose = verbose,
-        parallel = parallel,
-        replace = FALSE,
-        ...
-      )
-      self$psi = arf::forde(
-        arf = self$arf_model,
-        x = task_data,
-        finite_bounds = finite_bounds,
-        epsilon = epsilon,
-        parallel = parallel
-      )
+      private$.arf_args = list(...)
+      private$.fit()
     },
 
     #' @description
@@ -210,6 +192,36 @@ ConditionalARFSampler = R6Class(
     }
   ),
   private = list(
+    # Extra arguments for arf::adversarial_rf(), kept for refits.
+    .arf_args = list(),
+
+    .fit = function() {
+      pv = self$param_set$values
+      x = private$.training_data()
+      self$arf_model = do.call(
+        arf::adversarial_rf,
+        c(
+          list(
+            x = x,
+            num_trees = pv$num_trees,
+            min_node_size = pv$min_node_size,
+            verbose = pv$verbose,
+            parallel = pv$parallel,
+            replace = FALSE
+          ),
+          private$.arf_args
+        )
+      )
+      self$psi = arf::forde(
+        arf = self$arf_model,
+        x = x,
+        finite_bounds = pv$finite_bounds,
+        epsilon = pv$epsilon,
+        parallel = pv$parallel
+      )
+      invisible(NULL)
+    },
+
     # Core sampling logic implementing ARF conditional sampling
     # Called by $sample() and $sample_newdata() which pass ARF-specific parameters
     .sample_conditional = function(

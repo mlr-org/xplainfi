@@ -372,6 +372,20 @@ data.table(
 
 The kNN sampler finds the k most similar observations (based on conditioning features) and samples from their feature values. The distance metric is chosen automatically based on feature types.
 
+### Fitting on the training rows
+
+Conditional samplers are fitted on all rows of their task at construction.
+When a row the sampler has seen is sampled for, its draws can stay close to its own value: with `k = 3`, the row is one of its own three nearest neighbors, and a small ARF leaf can contain it too.
+`$fit()` refits a sampler on a subset of rows, while `$sample()` still accepts any row of the task:
+
+```{r knn-fit-train}
+knn = ConditionalKNNSampler$new(task_numeric, k = 3)
+knn$fit(row_ids = 1:150)
+sampled = knn$sample("x1", row_ids = 151:160, conditioning_set = c("x2", "x3"))
+```
+
+`CFI` and `RFI` do this per resampling iteration with `refit_sampler = TRUE`, as in cARFi (Blesch et al., 2025), so the sampler never sees the test rows.
+
 ## Knockoff Samplers
 
 Now that we've seen conditional samplers, we can understand an important limitation of knockoff samplers: unlike the conditional samplers above, knockoffs **don't support arbitrary conditioning sets**.

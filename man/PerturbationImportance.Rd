@@ -50,7 +50,8 @@ Abstract base class for perturbation-based importance methods PFI, CFI, and RFI
   sampler = NULL,
   relation = "difference",
   n_repeats = 30L,
-  batch_size = NULL
+  batch_size = NULL,
+  refit_sampler = FALSE
 )}
     \if{html}{\out{</div>}}
   }
@@ -62,6 +63,8 @@ Abstract base class for perturbation-based importance methods PFI, CFI, and RFI
       \item{\code{relation}}{(\code{character(1)}: \code{"difference"}) How to relate perturbed and baseline scores. Can also be \code{"ratio"}.}
       \item{\code{n_repeats}}{(\code{integer(1)}: \code{30L}) Number of permutation/conditional sampling iterations. Can also be overridden in \verb{$compute()}.}
       \item{\code{batch_size}}{(\code{integer(1)} | \code{NULL}: \code{NULL}) Maximum number of rows to predict at once. When \code{NULL}, predicts all \code{test_size * n_repeats} rows in one call. Use smaller values to reduce memory usage at the cost of more prediction calls. Can be overridden in \verb{$compute()}.}
+      \item{\code{refit_sampler}}{(\code{logical(1)}: \code{FALSE}) Whether to fit a copy of the sampler on the training rows of
+each resampling iteration, see \link{CFI}.}
     }
     \if{html}{\out{</div>}}
   }

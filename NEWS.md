@@ -2,7 +2,9 @@
 
 ## New features
 
+- `CFI` and `RFI` gain a `refit_sampler` argument. With `TRUE`, each resampling iteration fits a copy of the sampler on its training rows and samples the test rows from it, as in cARFi (Blesch et al., 2025). By default the sampler stays fitted on all rows, which lets small ARF leaves or kNN neighborhoods return a test row's own value and shrinks CFI towards zero. Not available for knockoff samplers.
 - `ConditionalKNNSampler` gains a `distance` argument (`"auto"`, `"euclidean"`, `"gower"`) to force a distance metric instead of selecting one from the conditioning feature types. It was documented but not implemented.
+- `FeatureSampler$fit()` is a new method that fits a sampler on a subset of its task's rows, and `$fit_row_ids` reports them. `ConditionalARFSampler` refits its forest, `ConditionalGaussianSampler` its moments, and the ctree and kNN samplers draw only from those rows.
 - `MarginalSAGE` and `ConditionalSAGE` gain an `estimator` argument selecting the Shapley-value estimator (#70).
   - `"permutation"` (the default) is the previous behavior, controlled by `n_permutations`.
   - `"kernel"` (`MarginalSAGE` only) is the regression-based estimator of Covert & Lee (2021) as implemented by the Python `sage` package: unbiased KernelSHAP with paired coalition sampling on the stochastic SAGE game, i.e. every coalition draw is evaluated on a single test observation via the measure's observation-wise loss. It is controlled by the new `n_coalitions` budget argument (default `2048L`) and requires a measure with the `"obs_loss"` property. Its standard errors follow the closed-form covariance of Covert & Lee (2021, Eqs. 10-13), and `early_stopping` / `se_threshold` apply to it like to the permutation estimator.

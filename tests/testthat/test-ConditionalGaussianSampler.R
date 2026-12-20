@@ -128,3 +128,13 @@ test_that("ConditionalGaussianSampler obeys draw-major order under samples_per_r
     samples_per_row = 4L
   )
 })
+
+test_that("ConditionalGaussianSampler refits its moments on a subset of rows", {
+  task = sim_dgp_correlated(n = 50)
+  sampler = ConditionalGaussianSampler$new(task)
+  sampler$fit(1:20)
+  expect_equal(sampler$mu, colMeans(task$data(rows = 1:20, cols = task$feature_names)))
+  sampler$fit()
+  expect_identical(sampler$fit_row_ids, task$row_ids)
+  expect_equal(sampler$mu, colMeans(task$data(cols = task$feature_names)))
+})

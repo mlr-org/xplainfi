@@ -17,6 +17,8 @@ PerturbationImportance = R6Class(
     #' @param relation (`character(1)`: `"difference"`) How to relate perturbed and baseline scores. Can also be `"ratio"`.
     #' @param n_repeats (`integer(1)`: `30L`) Number of permutation/conditional sampling iterations. Can also be overridden in `$compute()`.
     #' @param batch_size (`integer(1)` | `NULL`: `NULL`) Maximum number of rows to predict at once. When `NULL`, predicts all `test_size * n_repeats` rows in one call. Use smaller values to reduce memory usage at the cost of more prediction calls. Can be overridden in `$compute()`.
+    #' @param refit_sampler (`logical(1)`: `FALSE`) Whether to fit a copy of the sampler on the training rows of
+    #'   each resampling iteration, see [CFI].
     initialize = function(
       task,
       learner,
@@ -27,7 +29,8 @@ PerturbationImportance = R6Class(
       sampler = NULL,
       relation = "difference",
       n_repeats = 30L,
-      batch_size = NULL
+      batch_size = NULL,
+      refit_sampler = FALSE
     ) {
       super$initialize(
         task = task,
@@ -46,12 +49,14 @@ PerturbationImportance = R6Class(
       ps = paradox::ps(
         relation = paradox::p_fct(c("difference", "ratio"), default = "difference"),
         n_repeats = paradox::p_int(lower = 1, default = 1),
-        batch_size = paradox::p_int(lower = 1, special_vals = list(NULL), default = NULL)
+        batch_size = paradox::p_int(lower = 1, special_vals = list(NULL), default = NULL),
+        refit_sampler = paradox::p_lgl(default = FALSE)
       )
 
       ps$values$relation = relation
       ps$values$n_repeats = n_repeats
       ps$values$batch_size = batch_size
+      ps$values$refit_sampler = checkmate::assert_flag(refit_sampler)
       self$param_set = ps
 
       # Add CPI to variance methods registry
@@ -192,9 +197,17 @@ PerturbationImportance = R6Class(
       # )
       # }
 
+      refit_sampler = isTRUE(self$param_set$values$refit_sampler)
+
       all_preds = lapply(seq_len(self$resampling$iters), \(iter) {
         # Extract the learner here once because apparently reassembly is expensive
         this_learner = self$resample_result$learners[[iter]]
+        # Fitted on the training rows only, the sampler has not seen the test rows it samples for.
+        iter_sampler = if (refit_sampler) {
+          sampler$clone(deep = TRUE)$fit(self$resampling$train_set(iter))
+        } else {
+          sampler
+        }
         test_row_ids = self$resampling$test_set(iter)
         test_size = length(test_row_ids)
 
@@ -279,7 +292,7 @@ PerturbationImportance = R6Class(
           .args = list(
             task = self$task,
             learner = this_learner,
-            sampler = sampler,
+            sampler = iter_sampler,
             test_row_ids = test_row_ids,
             n_repeats = n_repeats,
             batch_size = batch_size,
@@ -444,6 +457,19 @@ PFI = R6Class(
 #' CFI replaces feature values with conditional samples from the distribution of
 #' the feature given the other features. Any [ConditionalSampler] or [KnockoffSampler] can be used.
 #'
+#' ## Which rows the sampler is fitted on
+#'
+#' By default the sampler is fitted once on all rows of the task, test rows included, and shared by all
+#' resampling iterations.
+#' A sampler that has seen a test row can return values close to that row's own value: a small leaf of
+#' [ConditionalARFSampler] or a small neighborhood of [ConditionalKNNSampler] contains the row itself.
+#' Such draws carry less perturbation than draws from the conditional distribution, which shrinks CFI towards
+#' zero, the more so the smaller the leaves or neighborhoods.
+#' With `refit_sampler = TRUE`, each resampling iteration fits a copy of the sampler on its training rows only
+#' (see [FeatureSampler]`$fit()`) and samples the test rows from it.
+#' This is the procedure of cARFi (Blesch et al., 2025, Algorithm 1), and it costs one sampler fit per
+#' resampling iteration.
+#'
 #' ## Statistical Inference
 #'
 #' Two approaches for statistical inference are primarily supported via
@@ -497,6 +523,10 @@ CFI = R6Class(
     #' Creates a new instance of the CFI class
     #' @param task,learner,measure,resampling,features,groups,relation,n_repeats,batch_size Passed to [PerturbationImportance].
     #' @param sampler ([ConditionalSampler]) Optional custom sampler. Defaults to instantiating `ConditionalARFSampler` internally with default parameters.
+    #' @param refit_sampler (`logical(1)`: `FALSE`) Whether to fit a copy of the sampler on the training rows of
+    #'   each resampling iteration (via `$fit()`), so it never sees the test rows it samples for.
+    #'   `TRUE` is the procedure of cARFi (Blesch et al., 2025), see Details.
+    #'   Not available for [KnockoffSampler]s.
     initialize = function(
       task,
       learner,
@@ -507,7 +537,8 @@ CFI = R6Class(
       relation = "difference",
       n_repeats = 30L,
       batch_size = NULL,
-      sampler = NULL
+      sampler = NULL,
+      refit_sampler = FALSE
     ) {
       # Use ConditionalARFSampler by default for CFI
       if (is.null(sampler)) {
@@ -520,6 +551,12 @@ CFI = R6Class(
       }
       # checkmate::assert_class would expect sampler to inherit from all clases, but
       # the two are mutually exclusive (for now?)
+      if (isTRUE(refit_sampler) && inherits(sampler, "KnockoffSampler")) {
+        cli::cli_abort(c(
+          x = "{.code refit_sampler = TRUE} is not available for {.cls {class(sampler)[[1L]]}}.",
+          i = "Knockoffs are generated for all rows of the task at construction."
+        ))
+      }
       if (!inherits(sampler, c("ConditionalSampler", "KnockoffSampler"))) {
         cli::cli_abort(c(
           x = "Provided sampler is of class {.cls {class(sampler)[[1]]}}.",
@@ -547,7 +584,8 @@ CFI = R6Class(
         groups = groups,
         sampler = sampler,
         n_repeats = n_repeats,
-        batch_size = batch_size
+        batch_size = batch_size,
+        refit_sampler = refit_sampler
       )
 
       self$label = "Conditional Feature Importance"
@@ -609,6 +647,8 @@ RFI = R6Class(
     #' @param conditioning_set ([character()]) Set of features to condition on. Can be overridden in `$compute()`.
     #'   Default (`character(0)`) is equivalent to `PFI`. In `CFI`, this would be set to all features except that of interest.
     #' @param sampler ([ConditionalSampler]) Optional custom sampler. Defaults to `ConditionalARFSampler`.
+    #' @param refit_sampler (`logical(1)`: `FALSE`) Whether to fit a copy of the sampler on the training rows of
+    #'   each resampling iteration, see [CFI].
     initialize = function(
       task,
       learner,
@@ -620,7 +660,8 @@ RFI = R6Class(
       relation = "difference",
       n_repeats = 30L,
       batch_size = NULL,
-      sampler = NULL
+      sampler = NULL,
+      refit_sampler = FALSE
     ) {
       # Use ConditionalARFSampler by default for RFI
       if (is.null(sampler)) {
@@ -644,7 +685,8 @@ RFI = R6Class(
         sampler = sampler,
         relation = relation,
         n_repeats = n_repeats,
-        batch_size = batch_size
+        batch_size = batch_size,
+        refit_sampler = refit_sampler
       )
 
       # Validate and set up conditioning set after task is available

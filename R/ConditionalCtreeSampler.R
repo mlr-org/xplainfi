@@ -116,9 +116,15 @@ ConditionalCtreeSampler = R6Class(
   ),
 
   private = list(
+    # Trees fitted on other rows are stale.
+    .fit = function() {
+      self$tree_cache = new.env(parent = emptyenv())
+      invisible(NULL)
+    },
+
     # Core ctree sampling logic implementing conditional inference tree sampling
     .sample_conditional = function(data, feature, conditioning_set, samples_per_row = 1L, ...) {
-      training_data = self$task$data(cols = self$task$feature_names)
+      training_data = private$.training_data()
 
       # Marginal fallback (no conditioning): draw samples_per_row x nrow(data) values
       # per feature with replacement from the training column, organized draw-major.
@@ -204,7 +210,7 @@ ConditionalCtreeSampler = R6Class(
     # Build a ctree model
     .build_tree = function(feature, conditioning_set) {
       # Get training data from task
-      training_data = self$task$data(cols = self$task$feature_names)
+      training_data = private$.training_data()
 
       # Create formula: features ~ conditioning_set
       # For multiple features, use cbind on LHS

@@ -64,7 +64,8 @@ In \emph{2020 25th International Conference on Pattern Recognition (ICPR)}, 9318
   relation = "difference",
   n_repeats = 30L,
   batch_size = NULL,
-  sampler = NULL
+  sampler = NULL,
+  refit_sampler = FALSE
 )}
     \if{html}{\out{</div>}}
   }
@@ -75,6 +76,8 @@ In \emph{2020 25th International Conference on Pattern Recognition (ICPR)}, 9318
       \item{\code{conditioning_set}}{(\code{\link[=character]{character()}}) Set of features to condition on. Can be overridden in \verb{$compute()}.
 Default (\code{character(0)}) is equivalent to \code{PFI}. In \code{CFI}, this would be set to all features except that of interest.}
       \item{\code{sampler}}{(\link{ConditionalSampler}) Optional custom sampler. Defaults to \code{ConditionalARFSampler}.}
+      \item{\code{refit_sampler}}{(\code{logical(1)}: \code{FALSE}) Whether to fit a copy of the sampler on the training rows of
+each resampling iteration, see \link{CFI}.}
     }
     \if{html}{\out{</div>}}
   }

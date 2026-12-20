@@ -151,7 +151,7 @@ ConditionalKNNSampler = R6Class(
       ...
     ) {
       k = resolve_param(k, self$param_set$values$k, 5L)
-      training_data = self$task$data(cols = self$task$feature_names)
+      training_data = private$.training_data()
 
       # Marginal fallback (no conditioning): draw with replacement, draw-major
       if (length(conditioning_set) == 0) {

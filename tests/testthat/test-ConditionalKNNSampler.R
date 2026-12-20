@@ -276,3 +276,15 @@ test_that("ConditionalKNNSampler distance parameter", {
   )
   expect_error(ConditionalKNNSampler$new(task, distance = "manhattan"), "should be one of")
 })
+
+test_that("ConditionalKNNSampler fitted on a subset draws only from those rows", {
+  set.seed(3318)
+  task = sim_dgp_correlated(n = 60)
+  sampler = ConditionalKNNSampler$new(task, k = 3L)
+  train = 1:40
+  expect_identical(sampler$fit(train), sampler)
+  expect_identical(sampler$fit_row_ids, train)
+  out = sampler$sample("x1", row_ids = 41:60, conditioning_set = c("x2", "x3"), samples_per_row = 5L)
+  expect_true(all(out$x1 %in% task$data(rows = train)$x1))
+  expect_error(sampler$fit(c(1L, 999L)), "row IDs of the stored")
+})
