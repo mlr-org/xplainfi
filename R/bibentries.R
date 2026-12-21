@@ -129,7 +129,7 @@ bibentries = c(
     url = "https://proceedings.mlr.press/v130/covert21a.html"
   ),
 
-  lundberg_2020 = bibentry(
+  covert_2020 = bibentry(
     "inproceedings",
     title = "Understanding Global Feature Contributions With Additive Importance Measures",
     author = c(
@@ -145,7 +145,7 @@ bibentries = c(
     url = "https://proceedings.neurips.cc/paper/2020/hash/c7bf0b7c1a86d5eb3be2c722cf2cf746-Abstract.html"
   ),
 
-  lundberg_2020_trees = bibentry(
+  lundberg_2020 = bibentry(
     "article",
     title = "From Local Explanations to Global Understanding with Explainable AI for Trees",
     author = c(

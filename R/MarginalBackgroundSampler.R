@@ -46,7 +46,7 @@
 #' sampler_subsampled = MarginalBackgroundSampler$new(task, n_samples = 50L)
 #' sampled2 = sampler_subsampled$sample("important1", row_ids = 1:10)
 #'
-#' @references `r print_bib("lundberg_2020")`
+#' @references `r print_bib("covert_2020")`
 
 #'
 #' @export

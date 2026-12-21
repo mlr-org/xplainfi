@@ -95,11 +95,11 @@
 #' every iteration.
 #'
 #' @references
-#' `r print_bib("lundberg_2020")`
+#' `r print_bib("covert_2020")`
 #'
 #' `r print_bib("covert_2021")`
 #'
-#' `r print_bib("lundberg_2020_trees")`
+#' `r print_bib("lundberg_2020")`
 #'
 #' `r print_bib("gnasso_2026")`
 #'
