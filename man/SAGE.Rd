@@ -12,7 +12,7 @@ This is an abstract class - use \link{MarginalSAGE} or \link{ConditionalSAGE}.
 SAGE uses Shapley values to fairly distribute the total prediction
 performance among all features. Unlike perturbation-based methods,
 SAGE marginalizes features by integrating over their distribution.
-This is approximated by averaging predictions over a reference dataset.
+This is approximated by averaging predictions over a background dataset.
 
 SAGE values are reductions in the measure's score relative to the empty coalition,
 \code{score(empty) - score(S)}, so that positive values mean the feature improves performance.
@@ -22,7 +22,7 @@ negated internally, so the sign convention is the same for all measures.
 \strong{Standard errors}: The standard errors reported in \verb{$convergence_history} and \verb{$convergence()} are
 Monte Carlo standard errors of the Shapley \emph{estimator}: how much the estimates would still move if
 more permutations or coalitions were sampled, for the fixed trained model, the fixed test set, and (for
-\link{MarginalSAGE}) the fixed reference subsample.
+\link{MarginalSAGE}) the fixed background subsample.
 They are convergence diagnostics in the sense of Covert & Lee (2021, Section 4.3), not inference about
 feature importance.
 The difference shows in what makes an interval narrower: these standard errors shrink towards zero with a

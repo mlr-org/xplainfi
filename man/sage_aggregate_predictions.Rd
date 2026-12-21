@@ -33,7 +33,7 @@ for classification, ignored for regression.}
 }
 }
 \description{
-Averages predictions across multiple samples (reference data or conditional samples)
+Averages predictions across multiple samples (background data or conditional samples)
 for each unique combination of coalition and test instance.
 }
 \keyword{internal}

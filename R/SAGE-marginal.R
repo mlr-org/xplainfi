@@ -60,13 +60,13 @@ MarginalSAGE = R6Class(
         min_permutations = min_permutations,
         check_interval = check_interval
       )
-      # Use training data as reference for later marginalization
-      private$reference_data = self$task$data(cols = self$task$feature_names)
+      # Use training data as background for later marginalization
+      private$background_data = self$task$data(cols = self$task$feature_names)
 
-      # Subsample reference data if it's too large for efficiency
-      if (nrow(private$reference_data) > n_samples) {
-        sample_idx = sample(nrow(private$reference_data), size = n_samples)
-        private$reference_data = private$reference_data[sample_idx, ]
+      # Subsample background data if it's too large for efficiency
+      if (nrow(private$background_data) > n_samples) {
+        sample_idx = sample(nrow(private$background_data), size = n_samples)
+        private$background_data = private$background_data[sample_idx, ]
       }
 
       self$label = "Marginal SAGE"
@@ -74,31 +74,31 @@ MarginalSAGE = R6Class(
   ),
 
   private = list(
-    reference_data = NULL,
+    background_data = NULL,
 
-    # Marginal-specific data expansion: Cartesian product with reference data
+    # Marginal-specific data expansion: Cartesian product with background data
     .expand_coalitions_data = function(test_dt, all_coalitions) {
       n_test = nrow(test_dt)
-      n_reference = nrow(private$reference_data)
+      n_background = nrow(private$background_data)
       all_expanded_data = vector("list", length(all_coalitions))
 
       for (i in seq_along(all_coalitions)) {
         coalition = all_coalitions[[i]]
 
-        # Cartesian product: each test instance * all reference instances
-        test_expanded = test_dt[rep(seq_len(n_test), each = n_reference)]
-        reference_expanded = private$reference_data[rep(seq_len(n_reference), times = n_test)]
+        # Cartesian product: each test instance * all background instances
+        test_expanded = test_dt[rep(seq_len(n_test), each = n_background)]
+        background_expanded = private$background_data[rep(seq_len(n_background), times = n_test)]
 
         # Add tracking columns BEFORE marginalization
         test_expanded[, .coalition_id := i]
-        test_expanded[, .test_instance_id := rep(seq_len(n_test), each = n_reference)]
+        test_expanded[, .test_instance_id := rep(seq_len(n_test), each = n_background)]
 
-        # Replace marginalized features with reference values
+        # Replace marginalized features with background values
         # Maintains correlation structure in out-of-coalition features (block-wise sampling)
         marginalize_features = setdiff(self$features, coalition)
         if (length(marginalize_features) > 0) {
           test_expanded[,
-            (marginalize_features) := reference_expanded[, .SD, .SDcols = marginalize_features]
+            (marginalize_features) := background_expanded[, .SD, .SDcols = marginalize_features]
           ]
         }
 
@@ -108,21 +108,21 @@ MarginalSAGE = R6Class(
       rbindlist(all_expanded_data)
     },
 
-    # One observation per coalition: replicate each row over the reference data and
+    # One observation per coalition: replicate each row over the background data and
     # replace its out-of-coalition features column-wise, so a chunk of draws is expanded
     # with one masked assignment per feature rather than one per draw.
     .expand_pairs_data = function(rows_dt, zs) {
-      n_reference = nrow(private$reference_data)
+      n_background = nrow(private$background_data)
       n_draws = nrow(zs)
-      expanded = rows_dt[rep(seq_len(n_draws), each = n_reference)]
-      reference_expanded = private$reference_data[rep(seq_len(n_reference), times = n_draws)]
-      expanded[, .coalition_id := rep(seq_len(n_draws), each = n_reference)]
+      expanded = rows_dt[rep(seq_len(n_draws), each = n_background)]
+      background_expanded = private$background_data[rep(seq_len(n_background), times = n_draws)]
+      expanded[, .coalition_id := rep(seq_len(n_draws), each = n_background)]
       expanded[, .test_instance_id := 1L]
       for (j in seq_along(self$features)) {
         feature = self$features[j]
-        out = rep(zs[, j] == 0L, each = n_reference)
+        out = rep(zs[, j] == 0L, each = n_background)
         if (any(out)) {
-          expanded[out, (feature) := reference_expanded[out][[feature]]]
+          expanded[out, (feature) := background_expanded[out][[feature]]]
         }
       }
       expanded
