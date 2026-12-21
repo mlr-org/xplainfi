@@ -376,3 +376,19 @@ test_that("kernel estimator guards its arguments", {
   expect_warning(sage$compute(check_interval = 2L), "ignored")
   expect_error(suppressWarnings(sage$n_permutations <- 5L), "only valid")
 })
+
+test_that("kernel estimator has no ci_method = \"obs\"", {
+  set.seed(4476)
+  task = sim_dgp_independent(n = 90)
+  sage = MarginalSAGE$new(
+    task = task,
+    learner = lrn("regr.rpart"),
+    estimator = "kernel",
+    n_coalitions = 512L,
+    early_stopping = FALSE,
+    n_samples = 10L
+  )
+  sage$compute()
+  expect_error(sage$importance(ci_method = "obs"), "not available for")
+  expect_warning(expect_null(sage$obs_loss()), "No observation-wise SAGE values")
+})

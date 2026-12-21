@@ -207,6 +207,8 @@ Some importance methods provide additional CI methods tailored to their approach
 \item \strong{\link{CFI}}: Adds \code{"cpi"} (Conditional Predictive Impact), which uses observation-wise
 loss differences with holdout resampling. Supports t-test, Wilcoxon, Fisher permutation,
 and binomial tests. See Watson & Wright (2021).
+\item \strong{\link{SAGE}}: Adds \code{"obs"}, a t-test on the observation-wise SAGE values of a fixed model that accounts
+for the Monte Carlo error of the sampled permutations.
 }
 }
 

@@ -34,6 +34,9 @@ computation has converged, not that the feature matters.
 They also say nothing about variability across train/test splits or refits.
 The resampling-based \code{ci_method}s of \verb{$importance()} cover that and contain the Monte Carlo error as well,
 since every resampling iteration samples its own permutations or coalitions.
+Inference about the SAGE values of the fixed model, with the test observations as the random sample, is
+available as \verb{$importance(ci_method = "obs")}, which combines the between-observation variance with
+these Monte Carlo errors.
 For the permutation estimator the SE is the sample standard error of the per-permutation marginal
 contributions.
 For \link{ConditionalSAGE}, both sampling estimators add the sampling error of the empty coalition's loss, which
@@ -159,6 +162,8 @@ earlier releases and warns on every access.}
     \item \href{#method-SAGE-compute}{\code{SAGE$compute()}}
     \item \href{#method-SAGE-reset}{\code{SAGE$reset()}}
     \item \href{#method-SAGE-value_function}{\code{SAGE$value_function()}}
+    \item \href{#method-SAGE-importance}{\code{SAGE$importance()}}
+    \item \href{#method-SAGE-obs_loss}{\code{SAGE$obs_loss()}}
     \item \href{#method-SAGE-convergence}{\code{SAGE$convergence()}}
     \item \href{#method-SAGE-plot_convergence}{\code{SAGE$plot_convergence()}}
     \item \href{#method-SAGE-clone}{\code{SAGE$clone()}}
@@ -166,8 +171,6 @@ earlier releases and warns on every access.}
 }
 \if{html}{\out{<details open><summary>Inherited methods</summary>
 <ul>
-  <li><span class="pkg-link" data-pkg="xplainfi" data-topic="FeatureImportanceMethod" data-id="importance"><a href='../../xplainfi/html/FeatureImportanceMethod.html#method-FeatureImportanceMethod-importance'><code>FeatureImportanceMethod$importance()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="xplainfi" data-topic="FeatureImportanceMethod" data-id="obs_loss"><a href='../../xplainfi/html/FeatureImportanceMethod.html#method-FeatureImportanceMethod-obs_loss'><code>FeatureImportanceMethod$obs_loss()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="xplainfi" data-topic="FeatureImportanceMethod" data-id="print"><a href='../../xplainfi/html/FeatureImportanceMethod.html#method-FeatureImportanceMethod-print'><code>FeatureImportanceMethod$print()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="xplainfi" data-topic="FeatureImportanceMethod" data-id="scores"><a href='../../xplainfi/html/FeatureImportanceMethod.html#method-FeatureImportanceMethod-scores'><code>FeatureImportanceMethod$scores()</code></a></span></li>
 </ul>
@@ -335,6 +338,109 @@ For \link{ConditionalSAGE}, each value carries the Monte Carlo error of the samp
     A \code{\link[data.table:data.table]{data.table}} with columns \code{iter_rsmp}, \code{coalition} (list of feature
 names), \code{size} (number of features in the coalition), \code{loss} (test-set loss), and \code{value}, ordered by
 coalition within each iteration, or \code{NULL} before \verb{$compute()} and for the sampling estimators.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-SAGE-importance"></a>}}
+\if{latex}{\out{\hypertarget{method-SAGE-importance}{}}}
+\subsection{\code{SAGE$importance()}}{
+  Get aggregated importance scores.
+Extends the base \verb{$importance()} method to support \code{ci_method = "obs"}, observation-wise inference
+about the SAGE values of the fitted model.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{SAGE$importance(
+  relation = NULL,
+  standardize = FALSE,
+  ci_method = c("none", "raw", "nadeau_bengio", "quantile", "obs"),
+  conf_level = 0.95,
+  alternative = c("two.sided", "greater"),
+  p_adjust = "none",
+  ...
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{relation}}{(\code{character(1)}) Not applicable to SAGE, ignored.}
+      \item{\code{standardize}}{(\code{logical(1)}: \code{FALSE}) If \code{TRUE}, importances are standardized by the highest score
+so all scores fall in \verb{[-1, 1]}. Not supported for \code{ci_method = "obs"}.}
+      \item{\code{ci_method}}{(\code{character(1)}: \code{"none"}) Variance estimation method.
+In addition to the base methods (\code{"none"}, \code{"raw"}, \code{"nadeau_bengio"}, \code{"quantile"}),
+SAGE supports \code{"obs"}, see Details.}
+      \item{\code{conf_level}}{(\code{numeric(1)}: \code{0.95}) Confidence level for confidence intervals when \code{ci_method != "none"}.}
+      \item{\code{alternative}}{(\code{character(1)}: \code{"two.sided"}) Type of alternative hypothesis for statistical tests.
+\code{"greater"} tests H0: importance <= 0 vs H1: importance > 0 (one-sided).
+\code{"two.sided"} tests H0: importance = 0 vs H1: importance != 0.}
+      \item{\code{p_adjust}}{(\code{character(1)}: \code{"none"}) Method for p-value adjustment for multiple comparisons.
+Accepts any method supported by \link[stats:p.adjust.methods]{stats::p.adjust.methods}.
+When \code{"bonferroni"}, confidence intervals are also adjusted (alpha/k).}
+      \item{\code{...}}{Additional arguments passed to the base method.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Details}{
+    \strong{\code{"obs"}: observation-wise inference for a fixed model.}
+For a measure whose score is the mean of its observation-wise losses, the SAGE value of feature
+\eqn{j} is the mean over the test observations of their observation-wise SAGE values
+\eqn{\phi_j(i)}, the Shapley values of the loss of observation \eqn{i} (see \verb{$obs_loss()}).
+With the test observations as a random sample, a one-sample t-test on them is inference about
+the population SAGE value of the fitted model, in the same sense as \code{"cpi"} is for \link{CFI}.
+It is conditional on the model (and for \link{MarginalSAGE} on the reference data, for \link{ConditionalSAGE}
+on the fitted sampler), so it says nothing about the variability from refitting on new training data.
+
+The variance of the estimate is \eqn{\mathrm{var}_i(\hat\phi_j(i)) / n_{test}} for \code{estimator = "exact"},
+which also covers the sampler's Monte Carlo error for \link{ConditionalSAGE}, as it is independent across
+observations.
+For \code{estimator = "permutation"} all observations share the sampled permutations, so their error does
+not average out over observations.
+Contributions form a two-way layout (observation by permutation), and the variance estimate is
+\deqn{\mathrm{var}_i(\hat\phi_j(i)) / n_{test} + \mathrm{var}_b(\hat\phi_j^{(b)}) / B - MS_{int} / (n_{test} B),}
+where \eqn{\hat\phi_j^{(b)}} is the contribution of permutation \eqn{b} on the whole test set and
+\eqn{MS_{int}} is the interaction mean square, which both variances contain and would otherwise be
+counted twice.
+The second term is the squared Monte Carlo standard error of \verb{$convergence()} (without its
+empty-coalition term for \link{ConditionalSAGE}, which the first term already carries).
+The t-distribution uses Satterthwaite degrees of freedom from \eqn{n_{test} - 1} and \eqn{B - 1},
+so at least two permutations are required.
+
+Not available for \code{estimator = "kernel"}, which pairs every coalition draw with a single observation
+and so has no observation-wise SAGE values, or for measures that are not the mean of an observation-wise
+loss (e.g. \code{regr.rmse}, \code{classif.auc}).
+As for \code{"cpi"}, a single test set is assumed: with multiple resampling iterations the observations
+are pooled as if they were one sample, with a warning.
+\code{alternative = "greater"} tests \eqn{H_0: \phi_j \le 0}, where \eqn{\phi_j = 0} is not the same as
+the feature being unused or conditionally independent of the target: Shapley values of features
+without any contribution are zero, but values can also be negative, e.g. for a feature the model overfits.
+  }
+  \subsection{Returns}{
+    (\link[data.table:data.table]{data.table}) Aggregated importance scores.
+For \code{ci_method = "obs"} with columns \code{feature}, \code{importance}, \code{se}, \code{statistic}, \code{p.value}, \code{conf_lower},
+and \code{conf_upper}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-SAGE-obs_loss"></a>}}
+\if{latex}{\out{\hypertarget{method-SAGE-obs_loss}{}}}
+\subsection{\code{SAGE$obs_loss()}}{
+  Observation-wise SAGE values: the Shapley values of the loss of each test observation ("LossSHAP"),
+whose mean over the test observations is the SAGE value.
+They are the basis of \verb{$importance(ci_method = "obs")}.
+Recorded by the permutation and exact estimators for measures whose score is the mean of their
+observation-wise losses.
+For the permutation estimator each value carries the Monte Carlo error of the sampled permutations,
+which all observations share.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{SAGE$obs_loss()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A \code{\link[data.table:data.table]{data.table}} with columns \code{feature}, \code{iter_rsmp}, \code{row_ids}, and
+\code{obs_importance}, or \code{NULL} (with a warning) if none were recorded.
   }
 }
 
