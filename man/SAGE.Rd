@@ -24,9 +24,16 @@ Monte Carlo standard errors of the Shapley \emph{estimator}: how much the estima
 more permutations or coalitions were sampled, for the fixed trained model, the fixed test set, and (for
 \link{MarginalSAGE}) the fixed reference subsample.
 They are convergence diagnostics in the sense of Covert & Lee (2021, Section 4.3), not inference about
-feature importance: they say nothing about variability across train/test splits or refits (see the
-resampling-based \code{ci_method}s of \verb{$importance()} for that), and a feature's SAGE value being several
-SEs from zero only means the computation has converged, not that the feature matters.
+feature importance.
+The difference shows in what makes an interval narrower: these standard errors shrink towards zero with a
+larger sampling budget, at no additional data, whereas the \code{ci_method}s of \verb{$importance()} only narrow with
+more test observations or more resampling iterations.
+A test against zero based on them would reject for every feature given enough budget, which is why they are
+not offered as a \code{ci_method}, and a feature's SAGE value being several SEs from zero only means the
+computation has converged, not that the feature matters.
+They also say nothing about variability across train/test splits or refits.
+The resampling-based \code{ci_method}s of \verb{$importance()} cover that and contain the Monte Carlo error as well,
+since every resampling iteration samples its own permutations or coalitions.
 For the permutation estimator the SE is the sample standard error of the per-permutation marginal
 contributions.
 For \link{ConditionalSAGE}, both sampling estimators add the sampling error of the empty coalition's loss, which
@@ -35,6 +42,8 @@ For the kernel estimator it follows from the multivariate central limit theorem 
 regression targets, \verb{Cov(phi) = C Cov(b) C^T / n} (their Eqs. 10-13), so it covers the coalition draws
 and the test observations they are paired with (both are sampled with replacement from the fixed test
 set).
+It still treats the test set as fixed: once the number of draws exceeds the number of test observations,
+it falls below the uncertainty about the SAGE values in the population the test set was sampled from.
 The exact estimator has no coalition-sampling error and reports no SE.
 
 \strong{Estimators}: \code{estimator = "permutation"} (the default) is the permutation-sampling estimator of
@@ -336,8 +345,9 @@ coalition within each iteration, or \code{NULL} before \verb{$compute()} and for
   Monte Carlo standard errors of the final SAGE estimates, i.e. the last checkpoint of
 \verb{$convergence_history}, together with the convergence ratio \code{max(se) / (max(importance) - min(importance))}
 that \code{early_stopping} compares against \code{se_threshold}.
-These quantify how converged the computation is for the fixed model, not feature importance;
-see the \emph{Standard errors} section in Details.
+These quantify how converged the computation is for the fixed model and test set, and shrink with the
+sampling budget instead of with the amount of data, so they are not inference about feature importance.
+See the \emph{Standard errors} section in Details.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{SAGE$convergence()}
