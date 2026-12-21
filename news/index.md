@@ -2,6 +2,40 @@
 
 ## xplainfi (development version)
 
+### Breaking changes
+
+- `ConditionalARFSampler` defaults to `finite_bounds = "local"` (was
+  `"no"`), as recommended for cARFi (Blesch et al., 2025): outer leaves
+  are bounded by their empirical extrema, so conditional draws stay on
+  the data manifold instead of extrapolating. `epsilon` defaults to
+  `1e-3` (was `1e-15`, below double precision), so rows on a leaf’s
+  boundary still match it. Evidence rows that fall outside every bounded
+  leaf, e.g. new data beyond the training range, are now drawn from the
+  unbounded leaves. Previously
+  [`arf::forge()`](https://bips-hb.github.io/arf/reference/forge.html)
+  silently drew them from a random leaf, which is a marginal draw.
+  Sampled values differ from previous versions for the same seed
+  ([\#88](https://github.com/mlr-org/xplainfi/issues/88)).
+- `ConditionalKNNSampler` uses exactly `k` neighbors, and ties at the
+  k-th distance are no longer expanded. Sampled values differ from
+  previous versions for the same seed.
+- `SAGE` methods: `se_threshold` now defaults to `0.025` (was `0.01`),
+  matching the convergence criterion of the Python `sage` package, and
+  `early_stopping` defaults to `FALSE` in the base class as it already
+  did in `MarginalSAGE` and `ConditionalSAGE`. `min_permutations`
+  consistently defaults to `10L` (the parameter set and `$compute()`
+  fallback previously used `3L`).
+- `SAGE$n_permutations_used` is defunct (accessing it is an error) in
+  favor of the new `$budget` accessor.
+  - Accordingly, `$convergence_history` has `budget` and `n_evals`
+    columns in place of `n_permutations`.
+  - The standard errors in `$convergence_history` are now
+    Bessel-corrected and `NA` after a single permutation (previously
+    `0`).
+- `SAGE$n_permutations` is deprecated in favor of
+  `$param_set$values$n_permutations`. It remains readable and writable
+  as an alias but warns on access.
+
 ### New features
 
 - `CFI`, `RFI`, and `ConditionalSAGE` gain a `refit_sampler` argument.
@@ -10,7 +44,9 @@
   (Blesch et al., 2025). By default the sampler stays fitted on all
   rows, which lets small ARF leaves or kNN neighborhoods return a test
   row’s own value and shrinks CFI towards zero. Not available for
-  knockoff samplers.
+  knockoff samplers
+  ([\#90](https://github.com/mlr-org/xplainfi/issues/90),
+  [\#91](https://github.com/mlr-org/xplainfi/issues/91)).
 - `ConditionalKNNSampler` gains a `distance` argument (`"auto"`,
   `"euclidean"`, `"gower"`) to force a distance metric instead of
   selecting one from the conditioning feature types. It was documented
@@ -19,10 +55,13 @@
   of its task’s rows, and `$fit_row_ids` reports them.
   `ConditionalARFSampler` refits its forest,
   `ConditionalGaussianSampler` its moments, and the ctree and kNN
-  samplers draw only from those rows.
+  samplers draw only from those rows
+  ([\#90](https://github.com/mlr-org/xplainfi/issues/90)).
 - `MarginalSAGE` and `ConditionalSAGE` gain an `estimator` argument
   selecting the Shapley-value estimator
-  ([\#70](https://github.com/mlr-org/xplainfi/issues/70)).
+  ([\#70](https://github.com/mlr-org/xplainfi/issues/70),
+  [\#86](https://github.com/mlr-org/xplainfi/issues/86),
+  [\#88](https://github.com/mlr-org/xplainfi/issues/88)).
   - `"permutation"` (the default) is the previous behavior, controlled
     by `n_permutations`.
   - `"kernel"` is the regression-based estimator of Covert & Lee (2021)
@@ -58,6 +97,10 @@
     cap of the kernel estimator) costs at least as many (observation,
     coalition) evaluations as exact enumeration on the test set, for 3
     to 12 features.
+- `SAGE$budget` is a new read-only accessor reporting the estimator, its
+  budget unit, the requested and actually used effort, the resulting
+  number of coalition evaluations (`n_evals`), and whether the run
+  converged.
 - `SAGE$convergence()` is a new method returning the Monte Carlo
   standard errors of the final SAGE estimates (the last checkpoint of
   `$convergence_history`) and the convergence ratio compared against
@@ -69,15 +112,17 @@
   function v(S) on every evaluated coalition, per resampling iteration.
   It is recorded by `estimator = "exact"`, which evaluates all `2^p`
   coalitions on the test set.
-- `SAGE$budget` and `$convergence_history` gain an `n_rows` column, the
-  number of model rows predicted, which makes the cost of the estimators
-  comparable (a kernel coalition evaluation costs `n_samples` rows, a
-  permutation or exact one `n_test * n_samples`).
 - [`sim_dgp_correlated_nonlinear()`](https://mlr-org.github.io/xplainfi/reference/sim_dgp_scenarios.md)
   is a new simulation DGP: identical to
   [`sim_dgp_correlated()`](https://mlr-org.github.io/xplainfi/reference/sim_dgp_scenarios.md)
   except that the causal effect of `x1` is a sine, so the spurious
   feature proxies a non-monotone effect.
+- [`sim_dgp_independent_nonlinear()`](https://mlr-org.github.io/xplainfi/reference/sim_dgp_scenarios.md)
+  is a new simulation DGP: identical to
+  [`sim_dgp_independent()`](https://mlr-org.github.io/xplainfi/reference/sim_dgp_scenarios.md)
+  except that `important1` has a sine effect and `important2` a
+  quadratic one, isolating nonlinearity from interactions (which
+  `tgen("friedman1")` covers).
 - [`sim_dgp_toeplitz()`](https://mlr-org.github.io/xplainfi/reference/sim_dgp_scenarios.md)
   and
   [`sim_dgp_toeplitz_nonlinear()`](https://mlr-org.github.io/xplainfi/reference/sim_dgp_scenarios.md)
@@ -88,73 +133,43 @@
   `beta`, following the proof-of-concept simulation of the cARFi paper.
   The nonlinear variant applies cARFi’s symmetric step effect to every
   feature, so a linear learner sees no signal.
-- [`sim_dgp_independent_nonlinear()`](https://mlr-org.github.io/xplainfi/reference/sim_dgp_scenarios.md)
-  is a new simulation DGP: identical to
-  [`sim_dgp_independent()`](https://mlr-org.github.io/xplainfi/reference/sim_dgp_scenarios.md)
-  except that `important1` has a sine effect and `important2` a
-  quadratic one, isolating nonlinearity from interactions (which
-  `tgen("friedman1")` covers).
 
-### Behavior changes
+### Minor improvements
 
-- `ConditionalARFSampler` defaults to `finite_bounds = "local"` (was
-  `"no"`), as recommended for cARFi (Blesch et al., 2025): outer leaves
-  are bounded by their empirical extrema, so conditional draws stay on
-  the data manifold instead of extrapolating. `epsilon` defaults to
-  `1e-3` (was `1e-15`, below double precision), so rows on a leaf’s
-  boundary still match it. Evidence rows that fall outside every bounded
-  leaf, e.g. new data beyond the training range, are now drawn from the
-  unbounded leaves. Previously
-  [`arf::forge()`](https://bips-hb.github.io/arf/reference/forge.html)
-  silently drew them from a random leaf, which is a marginal draw.
-  Sampled values differ from previous versions for the same seed.
-- `ConditionalKNNSampler` finds neighbors with
-  [`FNN::get.knnx()`](https://rdrr.io/pkg/FNN/man/get.knn.html)
-  (kd-tree, numeric conditioning sets) or
-  [`gower::gower_topn()`](https://rdrr.io/pkg/gower/man/gower_topn.html)
-  (mixed types) instead of a per-row R distance loop, which is several
-  times faster and needs constant memory in the number of training rows.
-  `FNN` is a new Suggests dependency. Exactly `k` neighbors are used;
-  ties at the k-th distance are no longer expanded, and sampled values
-  differ from previous versions for the same seed.
-- `SAGE` methods: `se_threshold` now defaults to `0.025` (was `0.01`),
-  matching the convergence criterion of the Python `sage` package, and
-  `early_stopping` defaults to `FALSE` in the base class as it already
-  did in `MarginalSAGE` and `ConditionalSAGE`. `min_permutations`
-  consistently defaults to `10L` (the parameter set and `$compute()`
-  fallback previously used `3L`).
-- `SAGE` methods: with `early_stopping = TRUE`, exhausting
-  `n_permutations` without meeting the criterion now warns instead of
-  passing silently.
-- `SAGE` methods: the warning for an exhausted budget under early
-  stopping reports the convergence ratio reached and forecasts the
-  budget the threshold would need, since the standard errors shrink as
-  one over the square root of the budget.
 - `ConditionalGaussianSampler` computes conditional distributions in
   closed form from the mean and covariance it estimates at construction,
   instead of re-reading the task data and refitting a regression on
   every call. Samples are unchanged up to floating-point error, and
   repeated calls (as in `ConditionalSAGE` with the kernel estimator) are
   several times faster.
-- `SAGE$budget` is a new read-only accessor reporting the estimator, its
-  budget unit, the requested and actually used effort, the resulting
-  number of coalition evaluations (`n_evals`), and whether the run
-  converged.
-  - It replaces the `$n_permutations_used` field, which is defunct
-    (accessing it is an error).
-  - Accordingly, `$convergence_history` has `budget` and `n_evals`
-    columns in place of `n_permutations`.
-  - The standard errors in `$convergence_history` are now
-    Bessel-corrected and `NA` after a single permutation (previously
-    `0`).
-  - `SAGE$reset()` now also clears `$convergence_history`, `$converged`,
-    and `$budget`, which previously survived a reset.
-- `SAGE$n_permutations` is deprecated in favor of
-  `$param_set$values$n_permutations`; it remains readable and writable
-  as an alias but warns on access.
+- `ConditionalKNNSampler` finds neighbors with
+  [`FNN::get.knnx()`](https://rdrr.io/pkg/FNN/man/get.knn.html)
+  (kd-tree, numeric conditioning sets) or
+  [`gower::gower_topn()`](https://rdrr.io/pkg/gower/man/gower_topn.html)
+  (mixed types) instead of a per-row R distance loop, which is several
+  times faster and needs constant memory in the number of training rows.
+  `FNN` is a new Suggests dependency.
+- `SAGE` methods: with `early_stopping = TRUE`, exhausting the budget
+  without meeting the criterion now warns instead of passing silently.
+  The warning reports the convergence ratio reached and forecasts the
+  budget the threshold would need, since the standard errors shrink as
+  one over the square root of the budget.
+- `SAGE$reset()` now also clears `$convergence_history`, `$converged`,
+  and `$budget`, which previously survived a reset.
+- `SAGE$budget` and `$convergence_history` gain an `n_rows` column, the
+  number of model rows predicted, which makes the cost of the estimators
+  comparable (a kernel coalition evaluation costs `n_samples` rows, a
+  permutation or exact one `n_test * n_samples`).
 
 ### Bug fixes
 
+- Perturbation-based methods (`PFI`, `CFI`, `RFI`) and `SAGE` methods no
+  longer return wrong importances for probabilistic classifiers whose
+  `$predict_newdata_fast()` yields unnamed or mislabeled probability
+  columns, such as `classif.log_reg` with mlr3 \<= 1.8.0, where every
+  feature received the same importance. Such predictions now fall back
+  to `$predict_newdata()`
+  ([\#89](https://github.com/mlr-org/xplainfi/issues/89)).
 - `ConditionalSAGE` standard errors now include the sampling error of
   the empty-coalition loss, which every permutation or coalition draw of
   a run shares. It is evaluated twice with independent conditional
@@ -167,9 +182,6 @@
   met; the not-converged warning then says so and points to `n_samples`
   instead of the budget. Permutation results for a given seed change,
   since the empty coalition is now evaluated in a separate call.
-- `SAGE` methods now support binary-classification measures on
-  probabilities such as `classif.bbrier`, which previously aborted with
-  an assertion error on the probability matrix.
 - `FeatureImportanceMethod$importance(standardize = TRUE)` no longer
   permanently modifies the stored scores of SAGE methods by reference;
   repeated calls previously compounded the standardization.
@@ -186,12 +198,9 @@
   (`measure$minimize = FALSE`, e.g. `classif.acc`), so positive SAGE
   values mean “improves performance” for every measure; previously such
   measures yielded sign-flipped values.
-- Perturbation-based methods (`PFI`, `CFI`, `RFI`) and `SAGE` methods no
-  longer return wrong importances for probabilistic classifiers whose
-  `$predict_newdata_fast()` yields unnamed or mislabeled probability
-  columns, such as `classif.log_reg` with mlr3 \<= 1.8.0, where every
-  feature received the same importance. Such predictions now fall back
-  to `$predict_newdata()`.
+- `SAGE` methods now support binary-classification measures on
+  probabilities such as `classif.bbrier`, which previously aborted with
+  an assertion error on the probability matrix.
 
 ## xplainfi 1.2.0
 
