@@ -819,6 +819,70 @@ for CI construction.</li>
 <span><span class="co">#&gt; 2:      x2 0.04103808 0.007234317  5.672695  2.096857e-08 0.02683326 0.05524289</span></span>
 <span><span class="co">#&gt; 3:      x3 0.65824933 0.022534731 29.210436 6.704273e-121 0.61400166 0.70249701</span></span>
 <span><span class="co">#&gt; 4:      x4 0.05060791 0.004928408 10.268613  9.197503e-23 0.04093083 0.06028500</span></span></code></pre></div>
+</div>
+</div>
+</div>
+<div class="section level2">
+<h2 id="monte-carlo-standard-errors-of-sage-are-not-inference">Monte Carlo standard errors of SAGE are not inference<a class="anchor" aria-label="anchor" href="#monte-carlo-standard-errors-of-sage-are-not-inference"></a>
+</h2>
+<p>The SAGE methods report standard errors as well, in
+<code>$convergence()</code> and <code>$convergence_history</code>. They
+belong to a different question than the intervals above, and are
+therefore not available as a <code>ci_method</code>. The intervals
+differ in what they treat as random, which shows in what makes them
+narrower:</p>
+<table class="table">
+<colgroup>
+<col width="25%">
+<col width="25%">
+<col width="25%">
+<col width="25%">
+</colgroup>
+<thead><tr class="header">
+<th>Interval</th>
+<th>Trained model</th>
+<th>Test data</th>
+<th>Narrows with</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>
+<code>$convergence()</code> of SAGE methods</td>
+<td>fixed</td>
+<td>fixed</td>
+<td>sampling budget (permutations or coalitions)</td>
+</tr>
+<tr class="even">
+<td>
+<code>"cpi"</code>, <code>"lei"</code>
+</td>
+<td>fixed</td>
+<td>random</td>
+<td>test observations</td>
+</tr>
+<tr class="odd">
+<td>
+<code>"raw"</code>, <code>"nadeau_bengio"</code>,
+<code>"quantile"</code>
+</td>
+<td>random</td>
+<td>random</td>
+<td>resampling iterations</td>
+</tr>
+</tbody>
+</table>
+<p>The standard errors of <code>$convergence()</code> measure how much
+the SAGE estimates would still move with a larger sampling budget, for
+the trained model and the test set at hand (Covert &amp; Lee, 2021).
+They shrink towards zero with more computation and no additional data. A
+test against zero based on them would reject for every feature given
+enough budget, including a feature whose SAGE value on this particular
+test set is small but nonzero by chance. They answer “have I sampled
+enough?” and not “does this feature matter?”.</p>
+<p>For inference about SAGE values, use the resampling-based methods
+above with a resampling that has multiple iterations. Every iteration
+samples its own permutations or coalitions, so the variability across
+iterations contains the Monte Carlo error.</p>
 <!--
 ### Why `ci_method = "lei"` and not just MAE + median?
 
@@ -837,8 +901,6 @@ $$
 For the arithmetic mean these are equivalent, but for the median they are not.
 The `ci_method = "lei"` implementation handles this correctly by operating on observation-wise loss differences directly.
 -->
-</div>
-</div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

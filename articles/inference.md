@@ -774,3 +774,31 @@ loco$importance(
 #> 3:      x3 0.65824933 0.022534731 29.210436 6.704273e-121 0.61400166 0.70249701
 #> 4:      x4 0.05060791 0.004928408 10.268613  9.197503e-23 0.04093083 0.06028500
 ```
+
+## Monte Carlo standard errors of SAGE are not inference
+
+The SAGE methods report standard errors as well, in `$convergence()` and
+`$convergence_history`. They belong to a different question than the
+intervals above, and are therefore not available as a `ci_method`. The
+intervals differ in what they treat as random, which shows in what makes
+them narrower:
+
+| Interval | Trained model | Test data | Narrows with |
+|----|----|----|----|
+| `$convergence()` of SAGE methods | fixed | fixed | sampling budget (permutations or coalitions) |
+| `"cpi"`, `"lei"` | fixed | random | test observations |
+| `"raw"`, `"nadeau_bengio"`, `"quantile"` | random | random | resampling iterations |
+
+The standard errors of `$convergence()` measure how much the SAGE
+estimates would still move with a larger sampling budget, for the
+trained model and the test set at hand (Covert & Lee, 2021). They shrink
+towards zero with more computation and no additional data. A test
+against zero based on them would reject for every feature given enough
+budget, including a feature whose SAGE value on this particular test set
+is small but nonzero by chance. They answer “have I sampled enough?” and
+not “does this feature matter?”.
+
+For inference about SAGE values, use the resampling-based methods above
+with a resampling that has multiple iterations. Every iteration samples
+its own permutations or coalitions, so the variability across iterations
+contains the Monte Carlo error.

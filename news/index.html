@@ -100,7 +100,7 @@
 <li>
 <code>SAGE$budget</code> is a new read-only accessor reporting the estimator, its budget unit, the requested and actually used effort, the resulting number of coalition evaluations (<code>n_evals</code>), and whether the run converged.</li>
 <li>
-<code>SAGE$convergence()</code> is a new method returning the Monte Carlo standard errors of the final SAGE estimates (the last checkpoint of <code>$convergence_history</code>) and the convergence ratio compared against <code>se_threshold</code>. These are convergence diagnostics for the fixed model, following Covert &amp; Lee (2021, Section 4.3), and deliberately not a <code>ci_method</code> of <code>$importance()</code>, which is reserved for inference about feature importance.</li>
+<code>SAGE$convergence()</code> is a new method returning the Monte Carlo standard errors of the final SAGE estimates (the last checkpoint of <code>$convergence_history</code>) and the convergence ratio compared against <code>se_threshold</code>. These are convergence diagnostics for the fixed model and test set, following Covert &amp; Lee (2021, Section 4.3): they shrink with the sampling budget instead of with the amount of data, so a test based on them would reject for every feature given enough budget. They are therefore not a <code>ci_method</code> of <code>$importance()</code>, whose resampling-based methods apply to SAGE and already contain the Monte Carlo error.</li>
 <li>
 <code>SAGE$value_function()</code> is a new method returning the SAGE value function v(S) on every evaluated coalition, per resampling iteration. It is recorded by <code>estimator = "exact"</code>, which evaluates all <code>2^p</code> coalitions on the test set.</li>
 <li>

@@ -104,10 +104,13 @@
 - `SAGE$convergence()` is a new method returning the Monte Carlo
   standard errors of the final SAGE estimates (the last checkpoint of
   `$convergence_history`) and the convergence ratio compared against
-  `se_threshold`. These are convergence diagnostics for the fixed model,
-  following Covert & Lee (2021, Section 4.3), and deliberately not a
-  `ci_method` of `$importance()`, which is reserved for inference about
-  feature importance.
+  `se_threshold`. These are convergence diagnostics for the fixed model
+  and test set, following Covert & Lee (2021, Section 4.3): they shrink
+  with the sampling budget instead of with the amount of data, so a test
+  based on them would reject for every feature given enough budget. They
+  are therefore not a `ci_method` of `$importance()`, whose
+  resampling-based methods apply to SAGE and already contain the Monte
+  Carlo error.
 - `SAGE$value_function()` is a new method returning the SAGE value
   function v(S) on every evaluated coalition, per resampling iteration.
   It is recorded by `estimator = "exact"`, which evaluates all `2^p`
