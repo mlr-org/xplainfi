@@ -13,7 +13,7 @@
 #'
 #' **Important distinction from SAGE's "marginal" approach:**
 #' - `MarginalPermutationSampler`: Shuffles features independently, breaking row structure
-#' - `MarginalSAGE`: Uses reference data but keeps rows intact (features in coalition stay together)
+#' - `MarginalSAGE`: Uses background data but keeps rows intact (features in coalition stay together)
 #'
 #' This is the classic approach used in Permutation Feature Importance (PFI) and
 #' assumes features are independent.

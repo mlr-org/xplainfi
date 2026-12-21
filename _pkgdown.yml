@@ -62,7 +62,7 @@ reference:
       Samplers that draw from the marginal distribution P(X_S) without conditioning on other features.
     contents:
       - MarginalPermutationSampler
-      - MarginalReferenceSampler
+      - MarginalBackgroundSampler
   - subtitle: Conditional sampling (with conditioning)
     desc: |
       Samplers that draw from the conditional distribution P(X_S | X_C) where X_C is an arbitrary conditioning set.

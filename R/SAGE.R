@@ -8,7 +8,7 @@
 #' SAGE uses Shapley values to fairly distribute the total prediction
 #' performance among all features. Unlike perturbation-based methods,
 #' SAGE marginalizes features by integrating over their distribution.
-#' This is approximated by averaging predictions over a reference dataset.
+#' This is approximated by averaging predictions over a background dataset.
 #'
 #' SAGE values are reductions in the measure's score relative to the empty coalition,
 #' `score(empty) - score(S)`, so that positive values mean the feature improves performance.
@@ -18,7 +18,7 @@
 #' **Standard errors**: The standard errors reported in `$convergence_history` and `$convergence()` are
 #' Monte Carlo standard errors of the Shapley *estimator*: how much the estimates would still move if
 #' more permutations or coalitions were sampled, for the fixed trained model, the fixed test set, and (for
-#' [MarginalSAGE]) the fixed reference subsample.
+#' [MarginalSAGE]) the fixed background subsample.
 #' They are convergence diagnostics in the sense of Covert & Lee (2021, Section 4.3), not inference about
 #' feature importance.
 #' The difference shows in what makes an interval narrower: these standard errors shrink towards zero with a
@@ -677,7 +677,7 @@ SAGE = R6Class(
     # v(S) per resampling iteration, recorded by the exact estimator; see $value_function().
     .value_function = NULL,
     # Whether the empty coalition's loss is random (conditional sampling) rather than fixed
-    # by the reference data.
+    # by the background data.
     .random_null = FALSE,
 
     # This function computes the SAGE values for a single resampling iteration.

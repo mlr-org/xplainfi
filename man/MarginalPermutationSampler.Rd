@@ -20,7 +20,7 @@ The permutation sampler randomly shuffles feature values across observations:
 \strong{Important distinction from SAGE's "marginal" approach:}
 \itemize{
 \item \code{MarginalPermutationSampler}: Shuffles features independently, breaking row structure
-\item \code{MarginalSAGE}: Uses reference data but keeps rows intact (features in coalition stay together)
+\item \code{MarginalSAGE}: Uses background data but keeps rows intact (features in coalition stay together)
 }
 
 This is the classic approach used in Permutation Feature Importance (PFI) and

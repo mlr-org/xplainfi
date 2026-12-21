@@ -172,7 +172,7 @@ test_that("permutation estimator converges to the exact estimator", {
   measure = msr("regr.mse")
   resampling = rsmp("holdout")$instantiate(task)
 
-  # Share the reference subsample so both estimators target the same value function.
+  # Share the background subsample so both estimators target the same value function.
   set.seed(1097)
   exact = MarginalSAGE$new(task, learner, measure, resampling = resampling, estimator = "exact", n_samples = 20L)
   exact$compute()

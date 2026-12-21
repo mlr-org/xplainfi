@@ -12,14 +12,16 @@ distribution of features S, ignoring any dependencies with other features.
 This class provides a common interface for different marginal sampling approaches:
 \itemize{
 \item \strong{MarginalPermutationSampler}: Shuffles features independently within the dataset
-\item \strong{MarginalReferenceSampler}: Samples complete rows from reference data
+\item \strong{MarginalBackgroundSampler}: Samples complete rows from background data
 }
 
-Both approaches sample from the marginal distribution P(X_S), but differ in how
-they preserve or break within-row dependencies:
+For a single feature both sample from its marginal distribution.
+For several features sampled together they differ:
 \itemize{
-\item Permutation breaks ALL dependencies (both with target and between features)
-\item Reference sampling preserves WITHIN-row dependencies but breaks dependencies with test data
+\item Permutation samples each feature independently, from the product of the single-feature marginals, which
+breaks the dependencies among the sampled features as well
+\item Background sampling draws the features blockwise from one background row, from their joint marginal
+distribution P(X_S), which preserves the dependencies among them
 }
 
 \strong{Comparison with ConditionalSampler:}

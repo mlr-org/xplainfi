@@ -107,7 +107,7 @@ test_that("kernel estimator converges to the exact estimator", {
   learner = lrn("regr.rpart")
   resampling = rsmp("holdout")$instantiate(task)
 
-  # Share the reference subsample so both estimators target the same value function.
+  # Share the background subsample so both estimators target the same value function.
   set.seed(1097)
   exact = MarginalSAGE$new(task, learner, resampling = resampling, estimator = "exact", n_samples = 20L)
   exact$compute()
@@ -258,7 +258,7 @@ test_that("kernel estimator plots convergence and reuses its budget across resam
 })
 
 test_that("kernel standard errors are calibrated against replicate runs", {
-  # Fixed model, test set, and reference subsample; only the coalition draws and the
+  # Fixed model, test set, and background subsample; only the coalition draws and the
   # test observations paired with them vary, which is exactly what the SE claims to cover.
   set.seed(808)
   task = tgen("friedman1")$generate(n = 200)

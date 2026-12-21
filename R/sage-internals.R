@@ -66,7 +66,7 @@ sage_batch_predict = function(learner, combined_data, task, batch_size, task_typ
 
 #' Aggregate Predictions by Coalition and Test Instance
 #'
-#' Averages predictions across multiple samples (reference data or conditional samples)
+#' Averages predictions across multiple samples (background data or conditional samples)
 #' for each unique combination of coalition and test instance.
 #'
 #' @param combined_data (`data.table`) Data with columns `.coalition_id`, `.test_instance_id`,
