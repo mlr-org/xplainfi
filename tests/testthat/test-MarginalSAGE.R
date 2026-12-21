@@ -449,7 +449,7 @@ test_that("MarginalSAGE budget lives in the param_set; old fields are deprecated
   expect_equal(sage$budget$requested, 5)
 })
 
-test_that("permutation estimator supports ci_method = \"obs\"", {
+test_that("permutation estimator supports ci_method = \"loss_shap\"", {
   set.seed(9157)
   task = sim_dgp_interactions(n = 150)
   sage = MarginalSAGE$new(task = task, learner = lrn("regr.rpart"), n_permutations = 6L, n_samples = 20L)
@@ -459,7 +459,7 @@ test_that("permutation estimator supports ci_method = \"obs\"", {
     keyby = "feature"
   ]
   expect_equal(obs_mean$importance, sage$importance()$importance, tolerance = 1e-10)
-  imp = sage$importance(ci_method = "obs")
+  imp = sage$importance(ci_method = "loss_shap")
   expect_importance_dt(imp, features = sage$features)
   # Shared permutations can only add to the between-observation variance.
   checkmate::expect_numeric(imp$se - obs_mean$se, lower = -1e-12, any.missing = FALSE)
@@ -478,11 +478,11 @@ test_that("permutation estimator supports ci_method = \"obs\"", {
     sage_binary$importance()$importance,
     tolerance = 1e-10
   )
-  expect_importance_dt(sage_binary$importance(ci_method = "obs"), features = sage_binary$features)
+  expect_importance_dt(sage_binary$importance(ci_method = "loss_shap"), features = sage_binary$features)
 
   sage_single = MarginalSAGE$new(task = task, learner = lrn("regr.rpart"), n_permutations = 1L, n_samples = 20L)
   sage_single$compute()
-  expect_error(sage_single$importance(ci_method = "obs"), "at least two permutations")
+  expect_error(sage_single$importance(ci_method = "loss_shap"), "at least two permutations")
 
   sage_cv = MarginalSAGE$new(
     task = task,
@@ -492,6 +492,6 @@ test_that("permutation estimator supports ci_method = \"obs\"", {
     n_samples = 20L
   )
   sage_cv$compute()
-  expect_warning(imp_cv <- sage_cv$importance(ci_method = "obs"), "single test set")
+  expect_warning(imp_cv <- sage_cv$importance(ci_method = "loss_shap"), "single test set")
   expect_importance_dt(imp_cv, features = sage_cv$features)
 })

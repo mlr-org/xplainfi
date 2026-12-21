@@ -535,7 +535,7 @@ importance_loco = function(
 #' @param p_adjust p-value adjustment method (any of stats::p.adjust.methods)
 #' @return data.table with feature, importance, se, statistic, p.value, conf_lower, conf_upper
 #' @noRd
-importance_sage_obs = function(obs_loss, obs_variance, conf_level, alternative, p_adjust = "none") {
+importance_sage_loss_shap = function(obs_loss, obs_variance, conf_level, alternative, p_adjust = "none") {
   # The data.table NSE tax
   obs_importance = importance = se = statistic = p.value = feature = NULL
   n_obs = n_mc = var_obs = var_mc = var_int = var_total = df = df_denom_mc = weight = NULL

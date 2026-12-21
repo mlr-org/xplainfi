@@ -31,7 +31,7 @@
 #' The resampling-based `ci_method`s of `$importance()` cover that and contain the Monte Carlo error as well,
 #' since every resampling iteration samples its own permutations or coalitions.
 #' Inference about the SAGE values of the fixed model, with the test observations as the random sample, is
-#' available as `$importance(ci_method = "obs")`, which combines the between-observation variance with
+#' available as `$importance(ci_method = "loss_shap")`, which combines the between-observation variance with
 #' these Monte Carlo errors.
 #' For the permutation estimator the SE is the sample standard error of the per-permutation marginal
 #' contributions.
@@ -98,6 +98,10 @@
 #' `r print_bib("lundberg_2020")`
 #'
 #' `r print_bib("covert_2021")`
+#'
+#' `r print_bib("lundberg_2020_trees")`
+#'
+#' `r print_bib("gnasso_2026")`
 #'
 #' @seealso [MarginalSAGE] [ConditionalSAGE]
 #'
@@ -308,7 +312,7 @@ SAGE = R6Class(
       ps$values$batch_size = batch_size
       ps$values$n_samples = n_samples
       self$param_set = ps
-      private$.ci_methods = c(private$.ci_methods, "obs")
+      private$.ci_methods = c(private$.ci_methods, "loss_shap")
       # The exact estimator has no criterion to meet, so `converged` is NA rather than FALSE.
       if (estimator == "exact") {
         self$converged = NA
@@ -538,14 +542,16 @@ SAGE = R6Class(
 
     #' @description
     #' Get aggregated importance scores.
-    #' Extends the base `$importance()` method to support `ci_method = "obs"`, observation-wise inference
+    #' Extends the base `$importance()` method to support `ci_method = "loss_shap"`, observation-wise inference
     #' about the SAGE values of the fitted model.
     #'
     #' @details
-    #' **`"obs"`: observation-wise inference for a fixed model.**
+    #' **`"loss_shap"`: observation-wise inference for a fixed model.**
     #' For a measure whose score is the mean of its observation-wise losses, the SAGE value of feature
     #' \eqn{j} is the mean over the test observations of their observation-wise SAGE values
     #' \eqn{\phi_j(i)}, the Shapley values of the loss of observation \eqn{i} (see `$obs_loss()`).
+    #' This is the identity of SAGE values and the expectation of SHAP values of the loss, LossSHAP
+    #' (Covert et al. 2020, Section 3.1; Lundberg et al. 2020).
     #' With the test observations as a random sample, a one-sample t-test on them is inference about
     #' the population SAGE value of the fitted model, in the same sense as `"cpi"` is for [CFI].
     #' It is conditional on the model (and for [MarginalSAGE] on the reference data, for [ConditionalSAGE]
@@ -570,6 +576,11 @@ SAGE = R6Class(
     #' The t-distribution uses Satterthwaite degrees of freedom from \eqn{n_{test} - 1} and \eqn{B - 1},
     #' so at least two permutations are required.
     #'
+    #' Gnasso (2026) derives the same interval, the standard error of the mean of observation-wise Shapley values,
+    #' as semiparametric inference for a conditional SAGE-type importance of the model output.
+    #' That estimator samples permutations separately for each observation and needs no Monte Carlo term, and it
+    #' cross-fits the conditional sampler, which corresponds to `refit_sampler = TRUE` in [ConditionalSAGE].
+    #'
     #' Not available for `estimator = "kernel"`, which pairs every coalition draw with a single observation
     #' and so has no observation-wise SAGE values, or for measures that are not the mean of an observation-wise
     #' loss (e.g. `regr.rmse`, `classif.auc`).
@@ -581,10 +592,10 @@ SAGE = R6Class(
     #'
     #' @param relation (`character(1)`) Not applicable to SAGE, ignored.
     #' @param standardize (`logical(1)`: `FALSE`) If `TRUE`, importances are standardized by the highest score
-    #'   so all scores fall in `[-1, 1]`. Not supported for `ci_method = "obs"`.
+    #'   so all scores fall in `[-1, 1]`. Not supported for `ci_method = "loss_shap"`.
     #' @param ci_method (`character(1)`: `"none"`) Variance estimation method.
     #'   In addition to the base methods (`"none"`, `"raw"`, `"nadeau_bengio"`, `"quantile"`),
-    #'   SAGE supports `"obs"`, see Details.
+    #'   SAGE supports `"loss_shap"`, see Details.
     #' @param conf_level (`numeric(1)`: `0.95`) Confidence level for confidence intervals when `ci_method != "none"`.
     #' @param alternative (`character(1)`: `"two.sided"`) Type of alternative hypothesis for statistical tests.
     #'   `"greater"` tests H0: importance <= 0 vs H1: importance > 0 (one-sided).
@@ -594,12 +605,12 @@ SAGE = R6Class(
     #'   When `"bonferroni"`, confidence intervals are also adjusted (alpha/k).
     #' @param ... Additional arguments passed to the base method.
     #' @return ([data.table][data.table::data.table]) Aggregated importance scores.
-    #'   For `ci_method = "obs"` with columns `feature`, `importance`, `se`, `statistic`, `p.value`, `conf_lower`,
+    #'   For `ci_method = "loss_shap"` with columns `feature`, `importance`, `se`, `statistic`, `p.value`, `conf_lower`,
     #'   and `conf_upper`.
     importance = function(
       relation = NULL,
       standardize = FALSE,
-      ci_method = c("none", "raw", "nadeau_bengio", "quantile", "obs"),
+      ci_method = c("none", "raw", "nadeau_bengio", "quantile", "loss_shap"),
       conf_level = 0.95,
       alternative = c("two.sided", "greater"),
       p_adjust = "none",
@@ -610,7 +621,7 @@ SAGE = R6Class(
       }
       alternative = match.arg(alternative)
 
-      if (!identical(ci_method, "obs")) {
+      if (!identical(ci_method, "loss_shap")) {
         return(super$importance(
           relation = relation,
           standardize = standardize,
@@ -632,7 +643,7 @@ SAGE = R6Class(
       checkmate::assert_choice(p_adjust, choices = stats::p.adjust.methods)
       if (identical(self$param_set$values$estimator, "kernel")) {
         cli::cli_abort(c(
-          "{.code ci_method = \"obs\"} is not available for {.code estimator = \"kernel\"}.",
+          "{.code ci_method = \"loss_shap\"} is not available for {.code estimator = \"kernel\"}.",
           "i" = "The kernel estimator pairs each coalition draw with a single test observation,
                  so it has no observation-wise SAGE values.",
           "i" = "Use {.code estimator = \"permutation\"} or {.code estimator = \"exact\"}."
@@ -640,26 +651,26 @@ SAGE = R6Class(
       }
       if (is.null(private$.obs_losses)) {
         cli::cli_abort(c(
-          "{.code ci_method = \"obs\"} requires a measure whose score is the mean of its observation-wise losses.",
+          "{.code ci_method = \"loss_shap\"} requires a measure whose score is the mean of its observation-wise losses.",
           "i" = "Measure {.val {self$measure$id}} is not, use e.g. {.code msr(\"regr.mse\")} or
                  {.code msr(\"classif.logloss\")}."
         ))
       }
       if (anyNA(private$.obs_variance$var_mc)) {
         cli::cli_abort(c(
-          "{.code ci_method = \"obs\"} requires at least two permutations.",
+          "{.code ci_method = \"loss_shap\"} requires at least two permutations.",
           "i" = "The Monte Carlo variance cannot be estimated from a single permutation."
         ))
       }
       if (standardize) {
         cli::cli_warn(c(
-          "!" = "Standardization is not supported for {.code ci_method = \"obs\"}.",
+          "!" = "Standardization is not supported for {.code ci_method = \"loss_shap\"}.",
           "i" = "Ignoring {.code standardize = TRUE}."
         ))
       }
       check_single_resampling_iter(self$resampling)
 
-      agg_importance = importance_sage_obs(
+      agg_importance = importance_sage_loss_shap(
         obs_loss = private$.obs_losses,
         obs_variance = private$.obs_variance,
         conf_level = conf_level,
@@ -673,7 +684,7 @@ SAGE = R6Class(
     #' @description
     #' Observation-wise SAGE values: the Shapley values of the loss of each test observation ("LossSHAP"),
     #' whose mean over the test observations is the SAGE value.
-    #' They are the basis of `$importance(ci_method = "obs")`.
+    #' They are the basis of `$importance(ci_method = "loss_shap")`.
     #' Recorded by the permutation and exact estimators for measures whose score is the mean of their
     #' observation-wise losses.
     #' For the permutation estimator each value carries the Monte Carlo error of the sampled permutations,
@@ -865,7 +876,7 @@ SAGE = R6Class(
     .n_test = NULL,
     # v(S) per resampling iteration, recorded by the exact estimator; see $value_function().
     .value_function = NULL,
-    # Whether `$compute()` accumulates observation-wise SAGE values for `ci_method = "obs"`.
+    # Whether `$compute()` accumulates observation-wise SAGE values for `ci_method = "loss_shap"`.
     .track_obs = FALSE,
     # Per resampling iteration and feature: Monte Carlo variance of the SAGE value and the
     # observation-by-permutation interaction variance it shares with the between-observation variance.

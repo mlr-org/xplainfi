@@ -225,7 +225,7 @@ test_that("kernel budget cap at or above exact cost is pointed out", {
   expect_message(suppressWarnings(sage$compute()), "may stop early(.|\n)*estimator = \"exact\"")
 })
 
-test_that("observation-wise SAGE values average to the SAGE values and give ci_method = \"obs\"", {
+test_that("observation-wise SAGE values average to the SAGE values and give ci_method = \"loss_shap\"", {
   set.seed(2719)
   task = sim_dgp_correlated(n = 150)
   sage = MarginalSAGE$new(task = task, learner = lrn("regr.rpart"), estimator = "exact", n_samples = 20L)
@@ -238,13 +238,13 @@ test_that("observation-wise SAGE values average to the SAGE values and give ci_m
   obs_mean = obs[, list(importance = mean(obs_importance), se = sd(obs_importance) / sqrt(.N)), keyby = "feature"]
   expect_equal(obs_mean$importance, sage$importance()$importance, tolerance = 1e-10)
 
-  imp = sage$importance(ci_method = "obs")
+  imp = sage$importance(ci_method = "loss_shap")
   expect_importance_dt(imp, features = sage$features)
   expect_named(imp, c("feature", "importance", "se", "statistic", "p.value", "conf_lower", "conf_upper"))
   # No coalition sampling: the SE is the standard error of the mean of the observation-wise values.
   expect_equal(imp$se, obs_mean$se, tolerance = 1e-10)
   expect_gt(imp[feature == "x1", statistic], 2)
-  greater = sage$importance(ci_method = "obs", alternative = "greater", p_adjust = "holm")
+  greater = sage$importance(ci_method = "loss_shap", alternative = "greater", p_adjust = "holm")
   checkmate::expect_numeric(greater$p.value, lower = 0, upper = 1, any.missing = FALSE)
   expect_identical(unique(greater$conf_upper), Inf)
 
@@ -276,10 +276,10 @@ test_that("observation-wise SAGE values average to the SAGE values and give ci_m
     sage_multi$importance()$importance,
     tolerance = 1e-10
   )
-  expect_importance_dt(sage_multi$importance(ci_method = "obs"), features = sage_multi$features)
+  expect_importance_dt(sage_multi$importance(ci_method = "loss_shap"), features = sage_multi$features)
 })
 
-test_that("ci_method = \"obs\" requires a mean-decomposable observation-wise loss", {
+test_that("ci_method = \"loss_shap\" requires a mean-decomposable observation-wise loss", {
   set.seed(6043)
   task = sim_dgp_independent(n = 90)
   sage = MarginalSAGE$new(
@@ -290,6 +290,6 @@ test_that("ci_method = \"obs\" requires a mean-decomposable observation-wise los
     n_samples = 10L
   )
   sage$compute()
-  expect_error(sage$importance(ci_method = "obs"), "mean of its observation-wise losses")
+  expect_error(sage$importance(ci_method = "loss_shap"), "mean of its observation-wise losses")
   expect_warning(expect_null(sage$obs_loss()), "No observation-wise SAGE values")
 })

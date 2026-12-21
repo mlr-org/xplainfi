@@ -181,7 +181,7 @@ sage_marginal_contributions = function(perm_sublist, losses, baseline, feature_n
 # Observation-wise analog of `sage_marginal_contributions()`: `obs_losses` is the
 # n_test x n_coalitions matrix of observation-wise losses of the same row-major
 # growing-prefix coalitions. The sums of squares feed the observation-by-permutation
-# interaction variance of `ci_method = "obs"`.
+# interaction variance of `ci_method = "loss_shap"`.
 sage_obs_contributions = function(perm_sublist, obs_losses, baseline_obs, feature_names) {
   dims = list(NULL, feature_names)
   obs_sum = matrix(0, nrow(obs_losses), length(feature_names), dimnames = dims)

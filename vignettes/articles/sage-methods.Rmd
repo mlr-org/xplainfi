@@ -217,7 +217,7 @@ kernel_sage$convergence()
 
 These are Monte Carlo standard errors of the *estimator* for the fixed trained model, test set, and background subsample: they say how much the values would still move with more sampling, which is what `early_stopping` compares against `se_threshold` (Covert & Lee, 2021, Section 4.3).
 They do not quantify uncertainty about feature importance, since a fixed model's SAGE values are fixed numbers, and any nonzero value ends up several standard errors from zero once enough coalitions are sampled.
-Inference about feature importance is the job of the `ci_method`s of `$importance()`: `ci_method = "obs"` for the SAGE values of the fitted model with the test observations as the random sample, and the resampling-based methods for variability across train/test splits.
+Inference about feature importance is the job of the `ci_method`s of `$importance()`: `ci_method = "loss_shap"` for the SAGE values of the fitted model with the test observations as the random sample, and the resampling-based methods for variability across train/test splits.
 See the inference article.
 
 ### Exact SAGE for verification

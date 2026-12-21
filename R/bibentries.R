@@ -145,6 +145,40 @@ bibentries = c(
     url = "https://proceedings.neurips.cc/paper/2020/hash/c7bf0b7c1a86d5eb3be2c722cf2cf746-Abstract.html"
   ),
 
+  lundberg_2020_trees = bibentry(
+    "article",
+    title = "From Local Explanations to Global Understanding with Explainable AI for Trees",
+    author = c(
+      person("Scott M.", "Lundberg"),
+      person("Gabriel", "Erion"),
+      person("Hugh", "Chen"),
+      person("Alex", "DeGrave"),
+      person("Jordan M.", "Prutkin"),
+      person("Bala", "Nair"),
+      person("Ronit", "Katz"),
+      person("Jonathan", "Himmelfarb"),
+      person("Nisha", "Bansal"),
+      person("Su-In", "Lee")
+    ),
+    year = "2020",
+    journal = "Nature Machine Intelligence",
+    volume = "2",
+    number = "1",
+    pages = "56--67",
+    doi = "10.1038/s42256-019-0138-9"
+  ),
+
+  gnasso_2026 = bibentry(
+    "misc",
+    title = "Semiparametric Inference for Conditional Shapley Feature Importance",
+    author = person("Agostino", "Gnasso"),
+    year = "2026",
+    eprint = "2609.10313",
+    archivePrefix = "arXiv",
+    primaryClass = "stat.ME",
+    url = "https://arxiv.org/abs/2609.10313"
+  ),
+
   watson_2021 = bibentry(
     "article",
     title = "Testing Conditional Independence in Supervised Learning Algorithms",

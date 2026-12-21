@@ -4,3 +4,6 @@ knnx
 topn
 elementwise
 interquartile
+Gnasso
+Satterthwaite
+semiparametric

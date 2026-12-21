@@ -35,7 +35,7 @@ They also say nothing about variability across train/test splits or refits.
 The resampling-based \code{ci_method}s of \verb{$importance()} cover that and contain the Monte Carlo error as well,
 since every resampling iteration samples its own permutations or coalitions.
 Inference about the SAGE values of the fixed model, with the test observations as the random sample, is
-available as \verb{$importance(ci_method = "obs")}, which combines the between-observation variance with
+available as \verb{$importance(ci_method = "loss_shap")}, which combines the between-observation variance with
 these Monte Carlo errors.
 For the permutation estimator the SE is the sample standard error of the per-permutation marginal
 contributions.
@@ -108,6 +108,15 @@ Covert I, Lee S (2021).
 \dQuote{Improving KernelSHAP: Practical Shapley Value Estimation Using Linear Regression.}
 In \emph{Proceedings of the 24th International Conference on Artificial Intelligence and Statistics}, volume 130, 3457--3465.
 \url{https://proceedings.mlr.press/v130/covert21a.html}.
+
+Lundberg S, Erion G, Chen H, DeGrave A, Prutkin J, Nair B, Katz R, Himmelfarb J, Bansal N, Lee S (2020).
+\dQuote{From Local Explanations to Global Understanding with Explainable AI for Trees.}
+\emph{Nature Machine Intelligence}, \bold{2}(1), 56--67.
+\doi{10.1038/s42256-019-0138-9}.
+
+Gnasso A (2026).
+\dQuote{Semiparametric Inference for Conditional Shapley Feature Importance.}
+2609.10313, \url{https://arxiv.org/abs/2609.10313}.
 }
 \seealso{
 \link{MarginalSAGE} \link{ConditionalSAGE}
@@ -346,14 +355,14 @@ coalition within each iteration, or \code{NULL} before \verb{$compute()} and for
 \if{latex}{\out{\hypertarget{method-SAGE-importance}{}}}
 \subsection{\code{SAGE$importance()}}{
   Get aggregated importance scores.
-Extends the base \verb{$importance()} method to support \code{ci_method = "obs"}, observation-wise inference
+Extends the base \verb{$importance()} method to support \code{ci_method = "loss_shap"}, observation-wise inference
 about the SAGE values of the fitted model.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{SAGE$importance(
   relation = NULL,
   standardize = FALSE,
-  ci_method = c("none", "raw", "nadeau_bengio", "quantile", "obs"),
+  ci_method = c("none", "raw", "nadeau_bengio", "quantile", "loss_shap"),
   conf_level = 0.95,
   alternative = c("two.sided", "greater"),
   p_adjust = "none",
@@ -366,10 +375,10 @@ about the SAGE values of the fitted model.
     \describe{
       \item{\code{relation}}{(\code{character(1)}) Not applicable to SAGE, ignored.}
       \item{\code{standardize}}{(\code{logical(1)}: \code{FALSE}) If \code{TRUE}, importances are standardized by the highest score
-so all scores fall in \verb{[-1, 1]}. Not supported for \code{ci_method = "obs"}.}
+so all scores fall in \verb{[-1, 1]}. Not supported for \code{ci_method = "loss_shap"}.}
       \item{\code{ci_method}}{(\code{character(1)}: \code{"none"}) Variance estimation method.
 In addition to the base methods (\code{"none"}, \code{"raw"}, \code{"nadeau_bengio"}, \code{"quantile"}),
-SAGE supports \code{"obs"}, see Details.}
+SAGE supports \code{"loss_shap"}, see Details.}
       \item{\code{conf_level}}{(\code{numeric(1)}: \code{0.95}) Confidence level for confidence intervals when \code{ci_method != "none"}.}
       \item{\code{alternative}}{(\code{character(1)}: \code{"two.sided"}) Type of alternative hypothesis for statistical tests.
 \code{"greater"} tests H0: importance <= 0 vs H1: importance > 0 (one-sided).
@@ -382,10 +391,12 @@ When \code{"bonferroni"}, confidence intervals are also adjusted (alpha/k).}
     \if{html}{\out{</div>}}
   }
   \subsection{Details}{
-    \strong{\code{"obs"}: observation-wise inference for a fixed model.}
+    \strong{\code{"loss_shap"}: observation-wise inference for a fixed model.}
 For a measure whose score is the mean of its observation-wise losses, the SAGE value of feature
 \eqn{j} is the mean over the test observations of their observation-wise SAGE values
 \eqn{\phi_j(i)}, the Shapley values of the loss of observation \eqn{i} (see \verb{$obs_loss()}).
+This is the identity of SAGE values and the expectation of SHAP values of the loss, LossSHAP
+(Covert et al. 2020, Section 3.1; Lundberg et al. 2020).
 With the test observations as a random sample, a one-sample t-test on them is inference about
 the population SAGE value of the fitted model, in the same sense as \code{"cpi"} is for \link{CFI}.
 It is conditional on the model (and for \link{MarginalSAGE} on the reference data, for \link{ConditionalSAGE}
@@ -410,6 +421,11 @@ empty-coalition term for \link{ConditionalSAGE}, which the first term already ca
 The t-distribution uses Satterthwaite degrees of freedom from \eqn{n_{test} - 1} and \eqn{B - 1},
 so at least two permutations are required.
 
+Gnasso (2026) derives the same interval, the standard error of the mean of observation-wise Shapley values,
+as semiparametric inference for a conditional SAGE-type importance of the model output.
+That estimator samples permutations separately for each observation and needs no Monte Carlo term, and it
+cross-fits the conditional sampler, which corresponds to \code{refit_sampler = TRUE} in \link{ConditionalSAGE}.
+
 Not available for \code{estimator = "kernel"}, which pairs every coalition draw with a single observation
 and so has no observation-wise SAGE values, or for measures that are not the mean of an observation-wise
 loss (e.g. \code{regr.rmse}, \code{classif.auc}).
@@ -421,7 +437,7 @@ without any contribution are zero, but values can also be negative, e.g. for a f
   }
   \subsection{Returns}{
     (\link[data.table:data.table]{data.table}) Aggregated importance scores.
-For \code{ci_method = "obs"} with columns \code{feature}, \code{importance}, \code{se}, \code{statistic}, \code{p.value}, \code{conf_lower},
+For \code{ci_method = "loss_shap"} with columns \code{feature}, \code{importance}, \code{se}, \code{statistic}, \code{p.value}, \code{conf_lower},
 and \code{conf_upper}.
   }
 }
@@ -432,7 +448,7 @@ and \code{conf_upper}.
 \subsection{\code{SAGE$obs_loss()}}{
   Observation-wise SAGE values: the Shapley values of the loss of each test observation ("LossSHAP"),
 whose mean over the test observations is the SAGE value.
-They are the basis of \verb{$importance(ci_method = "obs")}.
+They are the basis of \verb{$importance(ci_method = "loss_shap")}.
 Recorded by the permutation and exact estimators for measures whose score is the mean of their
 observation-wise losses.
 For the permutation estimator each value carries the Monte Carlo error of the sampled permutations,

@@ -413,7 +413,7 @@ test_that("ConditionalSAGE with refit_sampler fits a sampler copy on each iterat
   expect_null(sage$.__enclos_env__$private$.iter_sampler)
 })
 
-test_that("ConditionalSAGE permutation estimator supports ci_method = \"obs\"", {
+test_that("ConditionalSAGE permutation estimator supports ci_method = \"loss_shap\"", {
   set.seed(3382)
   task = sim_dgp_correlated(n = 150)
   sage = ConditionalSAGE$new(
@@ -429,7 +429,7 @@ test_that("ConditionalSAGE permutation estimator supports ci_method = \"obs\"", 
     sage$importance()$importance,
     tolerance = 1e-10
   )
-  imp = sage$importance(ci_method = "obs")
+  imp = sage$importance(ci_method = "loss_shap")
   expect_importance_dt(imp, features = sage$features)
   checkmate::expect_numeric(imp$se, lower = 0, finite = TRUE, any.missing = FALSE)
 })

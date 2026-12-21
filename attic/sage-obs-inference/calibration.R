@@ -1,4 +1,4 @@
-# Calibration of `$importance(ci_method = "obs")` for SAGE.
+# Calibration of `$importance(ci_method = "loss_shap")` for SAGE.
 # Estimand: the population SAGE value of ONE fixed trained model, with a fixed reference
 # sample (MarginalSAGE) or a fixed fitted sampler (ConditionalSAGE). Each replication draws
 # a fresh test set from the DGP; the truth is the exact estimator on a very large test set.
@@ -121,8 +121,8 @@ one_rep = function(fixed, n_test, estimator_args, seed) {
     fixed$reference
   }
   sage = run_sage(fixed, task_test, estimator_args, reference)
-  two_sided = sage$importance(ci_method = "obs")
-  greater = sage$importance(ci_method = "obs", alternative = "greater")
+  two_sided = sage$importance(ci_method = "loss_shap")
+  greater = sage$importance(ci_method = "loss_shap", alternative = "greater")
   parts = sage$.__enclos_env__$private$.obs_variance[order(feature)]
   var_obs = sage$obs_loss()[, .(var_obs = var(obs_importance) / .N), keyby = feature]
   convergence = sage$convergence()
