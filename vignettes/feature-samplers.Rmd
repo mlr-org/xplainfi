@@ -384,7 +384,7 @@ knn$fit(row_ids = 1:150)
 sampled = knn$sample("x1", row_ids = 151:160, conditioning_set = c("x2", "x3"))
 ```
 
-`CFI` and `RFI` do this per resampling iteration with `refit_sampler = TRUE`, as in cARFi (Blesch et al., 2025), so the sampler never sees the test rows.
+`CFI`, `RFI`, and `ConditionalSAGE` do this per resampling iteration with `refit_sampler = TRUE`, as in cARFi (Blesch et al., 2025), so the sampler never sees the test rows.
 
 ## Knockoff Samplers
 

@@ -48,6 +48,9 @@ ConditionalSAGE = R6Class(
     #' @param task,learner,measure,resampling,features,estimator,n_permutations,n_coalitions,max_features Passed to [SAGE].
     #' @param batch_size,n_samples,early_stopping,se_threshold,min_permutations,check_interval Passed to [SAGE].
     #' @param sampler ([ConditionalSampler]) Optional custom sampler. Defaults to [ConditionalARFSampler].
+    #' @param refit_sampler (`logical(1)`: `FALSE`) Whether to fit a copy of the sampler on the training rows of
+    #'   each resampling iteration (via `$fit()`), so it never sees the test rows it samples for.
+    #'   See [CFI] for why this matters with small ARF leaves or kNN neighborhoods.
     initialize = function(
       task,
       learner,
@@ -64,7 +67,8 @@ ConditionalSAGE = R6Class(
       early_stopping = NULL,
       se_threshold = 0.025,
       min_permutations = 10L,
-      check_interval = 1L
+      check_interval = 1L,
+      refit_sampler = FALSE
     ) {
       estimator = match.arg(estimator)
       # Use ConditionalARFSampler by default
@@ -99,12 +103,29 @@ ConditionalSAGE = R6Class(
 
       # Store sampler (specific to ConditionalSAGE)
       self$sampler = sampler
+      self$param_set = c(self$param_set, paradox::ps(refit_sampler = paradox::p_lgl(default = FALSE)))
+      self$param_set$values$refit_sampler = checkmate::assert_flag(refit_sampler)
 
       self$label = "Conditional SAGE"
     }
   ),
 
   private = list(
+    # Sampler of the resampling iteration being scored: a copy refitted on its training rows with
+    # `refit_sampler = TRUE`, `self$sampler` otherwise.
+    .iter_sampler = NULL,
+
+    .prepare_iteration = function(iter) {
+      private$.iter_sampler = if (!is.null(iter) && isTRUE(self$param_set$values$refit_sampler)) {
+        self$sampler$clone(deep = TRUE)$fit(self$resampling$train_set(iter))
+      }
+      invisible(NULL)
+    },
+
+    .active_sampler = function() {
+      private$.iter_sampler %??% self$sampler
+    },
+
     .random_null = TRUE,
 
     # Conditional-specific data expansion: Sample from conditional distribution
@@ -129,7 +150,7 @@ ConditionalSAGE = R6Class(
           # n_samples * n_test replicated rows).
           # Returns test_dt with "marginalized" features replaced by conditional samples
           # sampler: P(marginalize_features | coalition_features)
-          marginalized_test = self$sampler$sample_newdata(
+          marginalized_test = private$.active_sampler()$sample_newdata(
             feature = marginalize_features,
             newdata = test_dt,
             conditioning_set = coalition,
@@ -167,7 +188,7 @@ ConditionalSAGE = R6Class(
       n_samples = self$param_set$values$n_samples
       mask = zs == 1L
       colnames(mask) = self$features
-      expanded = self$sampler$sample_masked(rows_dt, mask, samples_per_row = n_samples)
+      expanded = private$.active_sampler()$sample_masked(rows_dt, mask, samples_per_row = n_samples)
       # Draw-major sampler output, hence `times`.
       expanded[, .coalition_id := rep(seq_len(nrow(zs)), times = n_samples)]
       expanded[, .test_instance_id := 1L]
