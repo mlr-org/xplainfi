@@ -1,5 +1,5 @@
 # Calibration of `$importance(ci_method = "loss_shap")` for SAGE.
-# Estimand: the population SAGE value of ONE fixed trained model, with a fixed reference
+# Estimand: the population SAGE value of ONE fixed trained model, with a fixed background
 # sample (MarginalSAGE) or a fixed fitted sampler (ConditionalSAGE). Each replication draws
 # a fresh test set from the DGP; the truth is the exact estimator on a very large test set.
 # Run: R_PROFILE_USER=/dev/null Rscript attic/sage-obs-inference/calibration.R [n_reps] [n_cores] [raw_out.rds] [scenarios]
@@ -50,13 +50,13 @@ scenarios = list(
     learner = lrn("classif.log_reg", predict_type = "prob"),
     measure = msr("classif.logloss")
   ),
-  # What the method does not cover: the reference sample is redrawn in every replication, as when
+  # What the method does not cover: the background sample is redrawn in every replication, as when
   # MarginalSAGE subsamples it from the task, and the truth marginalizes over the population.
   marginal_lm_correlated_redrawn_reference = list(
     class = "marginal",
     dgp = sim_dgp_correlated,
     learner = lrn("regr.lm"),
-    redraw_reference = TRUE
+    redraw_background = TRUE
   )
 )
 estimators = list(
@@ -66,7 +66,7 @@ estimators = list(
 )
 n_tests = c(100L, 500L)
 
-# Model, reference data, and sampler are fitted once on the training sample and then held fixed.
+# Model, background data, and sampler are fitted once on the training sample and then held fixed.
 setup_scenario = function(scenario, seed) {
   set.seed(seed)
   task_train = scenario$dgp(n_train)
@@ -76,13 +76,13 @@ setup_scenario = function(scenario, seed) {
     dgp = scenario$dgp,
     learner = learner,
     measure = scenario$measure %||% msr("regr.mse"),
-    reference = task_train$data(cols = task_train$feature_names)[sample(n_train, n_samples)],
+    background = task_train$data(cols = task_train$feature_names)[sample(n_train, n_samples)],
     sampler = if (scenario$class == "conditional") ConditionalGaussianSampler$new(task_train),
-    redraw_reference = isTRUE(scenario$redraw_reference)
+    redraw_background = isTRUE(scenario$redraw_background)
   )
 }
 
-run_sage = function(fixed, task_test, estimator_args, reference = fixed$reference) {
+run_sage = function(fixed, task_test, estimator_args, background = fixed$background) {
   resampling = rsmp("custom")$instantiate(task_test, train_sets = list(1L), test_sets = list(task_test$row_ids))
   args = c(
     list(task = task_test, learner = fixed$learner, measure = fixed$measure, resampling = resampling),
@@ -91,8 +91,8 @@ run_sage = function(fixed, task_test, estimator_args, reference = fixed$referenc
   )
   sage = if (fixed$class == "marginal") {
     sage = do.call(MarginalSAGE$new, args)
-    # The constructor samples the reference from the test task; the estimand needs it fixed.
-    sage$.__enclos_env__$private$reference_data = reference
+    # The constructor samples the background from the test task; the estimand needs it fixed.
+    sage$.__enclos_env__$private$background_data = background
     sage
   } else {
     do.call(ConditionalSAGE$new, c(args, list(sampler = fixed$sampler)))
@@ -104,10 +104,10 @@ run_sage = function(fixed, task_test, estimator_args, reference = fixed$referenc
 truth_scenario = function(fixed, seed) {
   chunks = parallel::mclapply(seq_len(n_truth_chunks), mc.cores = min(n_cores, 3L), function(chunk) {
     set.seed(seed + chunk)
-    # A linear model's marginalized prediction depends on the reference only through its mean, so
-    # a reference with the population mean (zero) gives the population marginalization exactly.
-    reference = if (fixed$redraw_reference) rbind(fixed$reference, -fixed$reference) else fixed$reference
-    run_sage(fixed, fixed$dgp(n_truth_chunk), list(estimator = "exact"), reference)$importance()
+    # A linear model's marginalized prediction depends on the background only through its mean, so
+    # a background with the population mean (zero) gives the population marginalization exactly.
+    background = if (fixed$redraw_background) rbind(fixed$background, -fixed$background) else fixed$background
+    run_sage(fixed, fixed$dgp(n_truth_chunk), list(estimator = "exact"), background)$importance()
   })
   rbindlist(chunks)[, .(truth = mean(importance), truth_se = sd(importance) / sqrt(.N)), by = feature]
 }
@@ -115,12 +115,12 @@ truth_scenario = function(fixed, seed) {
 one_rep = function(fixed, n_test, estimator_args, seed) {
   set.seed(seed)
   task_test = fixed$dgp(n_test)
-  reference = if (fixed$redraw_reference) {
+  background = if (fixed$redraw_background) {
     fixed$dgp(n_samples)$data(cols = task_test$feature_names)
   } else {
-    fixed$reference
+    fixed$background
   }
-  sage = run_sage(fixed, task_test, estimator_args, reference)
+  sage = run_sage(fixed, task_test, estimator_args, background)
   two_sided = sage$importance(ci_method = "loss_shap")
   greater = sage$importance(ci_method = "loss_shap", alternative = "greater")
   parts = sage$.__enclos_env__$private$.obs_variance[order(feature)]

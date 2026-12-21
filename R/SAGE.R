@@ -554,10 +554,10 @@ SAGE = R6Class(
     #' (Covert et al. 2020, Section 3.1; Lundberg et al. 2020).
     #' With the test observations as a random sample, a one-sample t-test on them is inference about
     #' the population SAGE value of the fitted model, in the same sense as `"cpi"` is for [CFI].
-    #' It is conditional on the model (and for [MarginalSAGE] on the reference data, for [ConditionalSAGE]
+    #' It is conditional on the model (and for [MarginalSAGE] on the background data, for [ConditionalSAGE]
     #' on the fitted sampler), so it says nothing about the variability from refitting on new training data.
-    #' For [MarginalSAGE] the estimand is the SAGE value under marginalization over the `n_samples` reference rows,
-    #' not over the population: the sampling error of the reference is not part of the standard error,
+    #' For [MarginalSAGE] the estimand is the SAGE value under marginalization over the `n_samples` background rows,
+    #' not over the population: the sampling error of the background sample is not part of the standard error,
     #' and a feature the model barely uses can have a small nonzero value that only reflects that sample.
     #' Use a large `n_samples` if the population value is of interest.
     #'
