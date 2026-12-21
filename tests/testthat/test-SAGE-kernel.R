@@ -295,6 +295,7 @@ test_that("the empty-coalition loss reports its own sampling variance", {
   checkmate::expect_number(mean(reps$var) / var(reps$loss), lower = 0.7, upper = 1.4)
 
   msage = MarginalSAGE$new(task, learner, n_samples = 20L)
+  msage$.__enclos_env__$private$.prepare_iteration(1L)
   expect_identical(msage$.__enclos_env__$private$.null_loss(learner, test_dt)$var, 0)
 })
 
