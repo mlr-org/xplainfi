@@ -550,6 +550,10 @@ SAGE = R6Class(
     #' the population SAGE value of the fitted model, in the same sense as `"cpi"` is for [CFI].
     #' It is conditional on the model (and for [MarginalSAGE] on the reference data, for [ConditionalSAGE]
     #' on the fitted sampler), so it says nothing about the variability from refitting on new training data.
+    #' For [MarginalSAGE] the estimand is the SAGE value under marginalization over the `n_samples` reference rows,
+    #' not over the population: the sampling error of the reference is not part of the standard error,
+    #' and a feature the model barely uses can have a small nonzero value that only reflects that sample.
+    #' Use a large `n_samples` if the population value is of interest.
     #'
     #' The variance of the estimate is \eqn{\mathrm{var}_i(\hat\phi_j(i)) / n_{test}} for `estimator = "exact"`,
     #' which also covers the sampler's Monte Carlo error for [ConditionalSAGE], as it is independent across

@@ -390,6 +390,10 @@ With the test observations as a random sample, a one-sample t-test on them is in
 the population SAGE value of the fitted model, in the same sense as \code{"cpi"} is for \link{CFI}.
 It is conditional on the model (and for \link{MarginalSAGE} on the reference data, for \link{ConditionalSAGE}
 on the fitted sampler), so it says nothing about the variability from refitting on new training data.
+For \link{MarginalSAGE} the estimand is the SAGE value under marginalization over the \code{n_samples} reference rows,
+not over the population: the sampling error of the reference is not part of the standard error,
+and a feature the model barely uses can have a small nonzero value that only reflects that sample.
+Use a large \code{n_samples} if the population value is of interest.
 
 The variance of the estimate is \eqn{\mathrm{var}_i(\hat\phi_j(i)) / n_{test}} for \code{estimator = "exact"},
 which also covers the sampler's Monte Carlo error for \link{ConditionalSAGE}, as it is independent across
