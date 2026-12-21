@@ -610,9 +610,10 @@ too. <code>$fit()</code> refits a sampler on a subset of rows, while
 <code class="sourceCode R"><span><span class="va">knn</span> <span class="op">=</span> <span class="va"><a href="../reference/ConditionalKNNSampler.html">ConditionalKNNSampler</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span><span class="va">task_numeric</span>, k <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="va">knn</span><span class="op">$</span><span class="fu">fit</span><span class="op">(</span>row_ids <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">150</span><span class="op">)</span></span>
 <span><span class="va">sampled</span> <span class="op">=</span> <span class="va">knn</span><span class="op">$</span><span class="fu">sample</span><span class="op">(</span><span class="st">"x1"</span>, row_ids <span class="op">=</span> <span class="fl">151</span><span class="op">:</span><span class="fl">160</span>, conditioning_set <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x2"</span>, <span class="st">"x3"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><code>CFI</code> and <code>RFI</code> do this per resampling
-iteration with <code>refit_sampler = TRUE</code>, as in cARFi (Blesch et
-al., 2025), so the sampler never sees the test rows.</p>
+<p><code>CFI</code>, <code>RFI</code>, and <code>ConditionalSAGE</code>
+do this per resampling iteration with <code>refit_sampler = TRUE</code>,
+as in cARFi (Blesch et al., 2025), so the sampler never sees the test
+rows.</p>
 </div>
 </div>
 <div class="section level2">

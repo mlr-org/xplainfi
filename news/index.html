@@ -64,7 +64,7 @@
 <div class="section level3">
 <h3 id="new-features-development-version">New features<a class="anchor" aria-label="anchor" href="#new-features-development-version"></a></h3>
 <ul><li>
-<code>CFI</code> and <code>RFI</code> gain a <code>refit_sampler</code> argument. With <code>TRUE</code>, each resampling iteration fits a copy of the sampler on its training rows and samples the test rows from it, as in cARFi (Blesch et al., 2025). By default the sampler stays fitted on all rows, which lets small ARF leaves or kNN neighborhoods return a test row’s own value and shrinks CFI towards zero. Not available for knockoff samplers.</li>
+<code>CFI</code>, <code>RFI</code>, and <code>ConditionalSAGE</code> gain a <code>refit_sampler</code> argument. With <code>TRUE</code>, each resampling iteration fits a copy of the sampler on its training rows and samples the test rows from it, as in cARFi (Blesch et al., 2025). By default the sampler stays fitted on all rows, which lets small ARF leaves or kNN neighborhoods return a test row’s own value and shrinks CFI towards zero. Not available for knockoff samplers.</li>
 <li>
 <code>ConditionalKNNSampler</code> gains a <code>distance</code> argument (<code>"auto"</code>, <code>"euclidean"</code>, <code>"gower"</code>) to force a distance metric instead of selecting one from the conditioning feature types. It was documented but not implemented.</li>
 <li>

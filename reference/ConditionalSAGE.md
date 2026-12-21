@@ -67,7 +67,8 @@ Creates a new instance of the ConditionalSAGE class.
       early_stopping = NULL,
       se_threshold = 0.025,
       min_permutations = 10L,
-      check_interval = 1L
+      check_interval = 1L,
+      refit_sampler = FALSE
     )
 
 #### Arguments
@@ -87,6 +88,14 @@ Creates a new instance of the ConditionalSAGE class.
 
   Passed to
   [SAGE](https://mlr-org.github.io/xplainfi/reference/SAGE.md).
+
+- `refit_sampler`:
+
+  (`logical(1)`: `FALSE`) Whether to fit a copy of the sampler on the
+  training rows of each resampling iteration (via `$fit()`), so it never
+  sees the test rows it samples for. See
+  [CFI](https://mlr-org.github.io/xplainfi/reference/CFI.md) for why
+  this matters with small ARF leaves or kNN neighborhoods.
 
 ------------------------------------------------------------------------
 

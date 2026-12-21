@@ -138,11 +138,12 @@ Fit the sampler to a subset of the stored task's rows, replacing the fit
 on all rows made at construction. Sampling still looks up `row_ids` in
 the whole task, so rows outside the fit (e.g. test rows) can be sampled
 for without being part of the fit.
-[CFI](https://mlr-org.github.io/xplainfi/reference/CFI.md) and
-[RFI](https://mlr-org.github.io/xplainfi/reference/RFI.md) use this with
-`refit_sampler = TRUE` to fit a copy of the sampler on the training rows
-of each resampling iteration. Samplers without a fitted model (the
-marginal samplers) only record the rows.
+[CFI](https://mlr-org.github.io/xplainfi/reference/CFI.md),
+[RFI](https://mlr-org.github.io/xplainfi/reference/RFI.md), and
+[ConditionalSAGE](https://mlr-org.github.io/xplainfi/reference/ConditionalSAGE.md)
+use this with `refit_sampler = TRUE` to fit a copy of the sampler on the
+training rows of each resampling iteration. Samplers without a fitted
+model (the marginal samplers) only record the rows.
 
 #### Usage
 

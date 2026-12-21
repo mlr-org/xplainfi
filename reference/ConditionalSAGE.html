@@ -120,7 +120,8 @@ Uses <a href="ConditionalARFSampler.html">ConditionalARFSampler</a> as default <
 <span>  early_stopping <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  se_threshold <span class="op">=</span> <span class="fl">0.025</span>,</span>
 <span>  min_permutations <span class="op">=</span> <span class="fl">10L</span>,</span>
-<span>  check_interval <span class="op">=</span> <span class="fl">1L</span></span>
+<span>  check_interval <span class="op">=</span> <span class="fl">1L</span>,</span>
+<span>  refit_sampler <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h4>
@@ -132,6 +133,11 @@ Uses <a href="ConditionalARFSampler.html">ConditionalARFSampler</a> as default <
 
       <dt><code>batch_size, n_samples, early_stopping, se_threshold, min_permutations, check_interval</code></dt>
 <dd><p>Passed to <a href="SAGE.html">SAGE</a>.</p></dd>
+
+      <dt><code>refit_sampler</code></dt>
+<dd><p>(<code>logical(1)</code>: <code>FALSE</code>) Whether to fit a copy of the sampler on the training rows of
+each resampling iteration (via <code>$fit()</code>), so it never sees the test rows it samples for.
+See <a href="CFI.html">CFI</a> for why this matters with small ARF leaves or kNN neighborhoods.</p></dd>
 
 
 </dl><p></p></div>

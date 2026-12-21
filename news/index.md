@@ -4,12 +4,13 @@
 
 ### New features
 
-- `CFI` and `RFI` gain a `refit_sampler` argument. With `TRUE`, each
-  resampling iteration fits a copy of the sampler on its training rows
-  and samples the test rows from it, as in cARFi (Blesch et al., 2025).
-  By default the sampler stays fitted on all rows, which lets small ARF
-  leaves or kNN neighborhoods return a test row’s own value and shrinks
-  CFI towards zero. Not available for knockoff samplers.
+- `CFI`, `RFI`, and `ConditionalSAGE` gain a `refit_sampler` argument.
+  With `TRUE`, each resampling iteration fits a copy of the sampler on
+  its training rows and samples the test rows from it, as in cARFi
+  (Blesch et al., 2025). By default the sampler stays fitted on all
+  rows, which lets small ARF leaves or kNN neighborhoods return a test
+  row’s own value and shrinks CFI towards zero. Not available for
+  knockoff samplers.
 - `ConditionalKNNSampler` gains a `distance` argument (`"auto"`,
   `"euclidean"`, `"gower"`) to force a distance metric instead of
   selecting one from the conditioning feature types. It was documented

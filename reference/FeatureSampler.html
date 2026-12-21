@@ -181,8 +181,8 @@ rows in draw-major order.</p></dd>
 construction.
 Sampling still looks up <code>row_ids</code> in the whole task, so rows outside the fit (e.g. test rows) can be
 sampled for without being part of the fit.
-<a href="CFI.html">CFI</a> and <a href="RFI.html">RFI</a> use this with <code>refit_sampler = TRUE</code> to fit a copy of the sampler on the training rows of
-each resampling iteration.
+<a href="CFI.html">CFI</a>, <a href="RFI.html">RFI</a>, and <a href="ConditionalSAGE.html">ConditionalSAGE</a> use this with <code>refit_sampler = TRUE</code> to fit a copy of the sampler on the
+training rows of each resampling iteration.
 Samplers without a fitted model (the marginal samplers) only record the rows.</p><div class="section">
 <h4 id="usage-3">Usage<a class="anchor" aria-label="anchor" href="#usage-3"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">FeatureSampler</span><span class="op">$</span><span class="fu">fit</span><span class="op">(</span>row_ids <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div><p></p></div>
