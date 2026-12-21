@@ -1,6 +1,7 @@
 # Calibration of `$importance(ci_method = "loss_shap")` for SAGE.
 # Estimand: the population SAGE value of ONE fixed trained model, with a fixed background
-# sample (MarginalSAGE) or a fixed fitted sampler (ConditionalSAGE). Each replication draws
+# sample or a fixed pool of per-observation background sets (MarginalSAGE), or a fixed fitted
+# sampler (ConditionalSAGE). Each replication draws
 # a fresh test set from the DGP; the truth is the exact estimator on a very large test set.
 # Run: R_PROFILE_USER=/dev/null Rscript attic/sage-obs-inference/calibration.R [n_reps] [n_cores] [raw_out.rds] [scenarios]
 # `scenarios` is a comma-separated subset; its rows replace those of the same scenarios in calibration.csv.
@@ -57,6 +58,23 @@ scenarios = list(
     dgp = sim_dgp_correlated,
     learner = lrn("regr.lm"),
     redraw_background = TRUE
+  ),
+  # `background = "observation"`: every test observation gets its own background set from the fixed
+  # training pool. Same model and pool as the redrawn scenario above, whose truth is the
+  # population marginalization, so the two truths differ by the finite-`n_samples` bias.
+  marginal_lm_correlated_per_observation = list(
+    class = "marginal",
+    dgp = sim_dgp_correlated,
+    learner = lrn("regr.lm"),
+    background = "observation",
+    seed_as = "marginal_lm_correlated_redrawn_reference"
+  ),
+  marginal_ranger_interactions_per_observation = list(
+    class = "marginal",
+    dgp = sim_dgp_interactions,
+    learner = lrn("regr.ranger", num.trees = 20, min.node.size = 20, num.threads = 1, seed = 1),
+    background = "observation",
+    seed_as = "marginal_ranger_interactions"
   )
 )
 estimators = list(
@@ -71,43 +89,70 @@ setup_scenario = function(scenario, seed) {
   set.seed(seed)
   task_train = scenario$dgp(n_train)
   learner = scenario$learner$clone()$train(task_train)
+  pool = task_train$data()
   list(
     class = scenario$class,
     dgp = scenario$dgp,
     learner = learner,
     measure = scenario$measure %||% msr("regr.mse"),
-    background = task_train$data(cols = task_train$feature_names)[sample(n_train, n_samples)],
+    features = task_train$feature_names,
+    pool = pool,
+    background = pool[sample(n_train, n_samples)],
+    background_mode = scenario$background %||% "fixed",
     sampler = if (scenario$class == "conditional") ConditionalGaussianSampler$new(task_train),
     redraw_background = isTRUE(scenario$redraw_background)
   )
 }
 
+# MarginalSAGE takes its background from the training rows of the resampling, so the background rows
+# (fixed mode: the set itself, observation mode: the pool) are appended to the test task as its training set.
 run_sage = function(fixed, task_test, estimator_args, background = fixed$background) {
-  resampling = rsmp("custom")$instantiate(task_test, train_sets = list(1L), test_sets = list(task_test$row_ids))
   args = c(
-    list(task = task_test, learner = fixed$learner, measure = fixed$measure, resampling = resampling),
+    list(learner = fixed$learner, measure = fixed$measure),
     estimator_args,
     list(n_samples = n_samples, batch_size = 1e6L)
   )
   sage = if (fixed$class == "marginal") {
-    sage = do.call(MarginalSAGE$new, args)
-    # The constructor samples the background from the test task; the estimand needs it fixed.
-    sage$.__enclos_env__$private$background_data = background
-    sage
+    test_ids = task_test$row_ids
+    task = task_test$clone()$rbind(background)
+    train_ids = setdiff(task$row_ids, test_ids)
+    resampling = rsmp("custom")$instantiate(task, train_sets = list(train_ids), test_sets = list(test_ids))
+    background_args = if (fixed$background_mode == "observation") {
+      list(background = "observation")
+    } else {
+      list(background_row_ids = train_ids)
+    }
+    do.call(MarginalSAGE$new, c(args, list(task = task, resampling = resampling), background_args))
   } else {
-    do.call(ConditionalSAGE$new, c(args, list(sampler = fixed$sampler)))
+    resampling = rsmp("custom")$instantiate(task_test, train_sets = list(1L), test_sets = list(task_test$row_ids))
+    do.call(ConditionalSAGE$new, c(args, list(task = task_test, resampling = resampling, sampler = fixed$sampler)))
   }
   sage$compute()
   sage
 }
 
+background_for = function(fixed, truth = FALSE) {
+  if (fixed$background_mode == "observation") {
+    return(fixed$pool)
+  }
+  if (!fixed$redraw_background) {
+    return(fixed$background)
+  }
+  if (truth) {
+    # A linear model's marginalized prediction depends on the background only through its mean, so
+    # a background with the population mean (zero) gives the population marginalization exactly.
+    mirrored = copy(fixed$background)
+    mirrored[, (fixed$features) := lapply(.SD, `-`), .SDcols = fixed$features]
+    return(rbind(fixed$background, mirrored))
+  }
+  fixed$dgp(n_samples)$data()
+}
+
 truth_scenario = function(fixed, seed) {
   chunks = parallel::mclapply(seq_len(n_truth_chunks), mc.cores = min(n_cores, 3L), function(chunk) {
     set.seed(seed + chunk)
-    # A linear model's marginalized prediction depends on the background only through its mean, so
-    # a background with the population mean (zero) gives the population marginalization exactly.
-    background = if (fixed$redraw_background) rbind(fixed$background, -fixed$background) else fixed$background
-    run_sage(fixed, fixed$dgp(n_truth_chunk), list(estimator = "exact"), background)$importance()
+    task_test = fixed$dgp(n_truth_chunk)
+    run_sage(fixed, task_test, list(estimator = "exact"), background_for(fixed, truth = TRUE))$importance()
   })
   rbindlist(chunks)[, .(truth = mean(importance), truth_se = sd(importance) / sqrt(.N)), by = feature]
 }
@@ -115,12 +160,7 @@ truth_scenario = function(fixed, seed) {
 one_rep = function(fixed, n_test, estimator_args, seed) {
   set.seed(seed)
   task_test = fixed$dgp(n_test)
-  background = if (fixed$redraw_background) {
-    fixed$dgp(n_samples)$data(cols = task_test$feature_names)
-  } else {
-    fixed$background
-  }
-  sage = run_sage(fixed, task_test, estimator_args, background)
+  sage = run_sage(fixed, task_test, estimator_args, background_for(fixed))
   two_sided = sage$importance(ci_method = "loss_shap")
   greater = sage$importance(ci_method = "loss_shap", alternative = "greater")
   parts = sage$.__enclos_env__$private$.obs_variance[order(feature)]
@@ -145,7 +185,7 @@ grid = CJ(scenario = names(scenarios), estimator = names(estimators), n_test = n
 truths = list()
 raw = list()
 for (scenario_id in selected %||% names(scenarios)) {
-  scenario_seed = 4000L + 1000L * match(scenario_id, names(scenarios))
+  scenario_seed = 4000L + 1000L * match(scenarios[[scenario_id]]$seed_as %||% scenario_id, names(scenarios))
   fixed = setup_scenario(scenarios[[scenario_id]], scenario_seed)
   time = system.time(truth <- truth_scenario(fixed, scenario_seed))[["elapsed"]]
   truths[[scenario_id]] = truth
