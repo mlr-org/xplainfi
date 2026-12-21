@@ -1,6 +1,6 @@
 # Aggregate Predictions by Coalition and Test Instance
 
-Averages predictions across multiple samples (reference data or
+Averages predictions across multiple samples (background data or
 conditional samples) for each unique combination of coalition and test
 instance.
 

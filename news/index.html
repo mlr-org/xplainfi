@@ -68,6 +68,8 @@
 <li>
 <code>ConditionalKNNSampler</code> uses exactly <code>k</code> neighbors, and ties at the k-th distance are no longer expanded. Sampled values differ from previous versions for the same seed.</li>
 <li>
+<code>MarginalReferenceSampler</code> is renamed to <code>MarginalBackgroundSampler</code> and its <code>$reference_data</code> field to <code>$background_data</code>, following the term “background data” of the Shapley literature and software. The old class name and field remain as deprecated aliases that warn. The documentation uses “background” throughout, including for the data <code>MarginalSAGE</code> marginalizes over.</li>
+<li>
 <code>SAGE</code> methods: <code>se_threshold</code> now defaults to <code>0.025</code> (was <code>0.01</code>), matching the convergence criterion of the Python <code>sage</code> package, and <code>early_stopping</code> defaults to <code>FALSE</code> in the base class as it already did in <code>MarginalSAGE</code> and <code>ConditionalSAGE</code>. <code>min_permutations</code> consistently defaults to <code>10L</code> (the parameter set and <code>$compute()</code> fallback previously used <code>3L</code>).</li>
 <li>
 <code>SAGE$n_permutations_used</code> is defunct (accessing it is an error) in favor of the new <code>$budget</code> accessor.

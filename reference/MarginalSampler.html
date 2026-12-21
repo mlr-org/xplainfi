@@ -74,10 +74,12 @@ distribution of features S, ignoring any dependencies with other features.</p>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>This class provides a common interface for different marginal sampling approaches:</p><ul><li><p><strong>MarginalPermutationSampler</strong>: Shuffles features independently within the dataset</p></li>
-<li><p><strong>MarginalReferenceSampler</strong>: Samples complete rows from reference data</p></li>
-</ul><p>Both approaches sample from the marginal distribution P(X_S), but differ in how
-they preserve or break within-row dependencies:</p><ul><li><p>Permutation breaks ALL dependencies (both with target and between features)</p></li>
-<li><p>Reference sampling preserves WITHIN-row dependencies but breaks dependencies with test data</p></li>
+<li><p><strong>MarginalBackgroundSampler</strong>: Samples complete rows from background data</p></li>
+</ul><p>For a single feature both sample from its marginal distribution.
+For several features sampled together they differ:</p><ul><li><p>Permutation samples each feature independently, from the product of the single-feature marginals, which
+breaks the dependencies among the sampled features as well</p></li>
+<li><p>Background sampling draws the features blockwise from one background row, from their joint marginal
+distribution P(X_S), which preserves the dependencies among them</p></li>
 </ul><p><strong>Comparison with ConditionalSampler:</strong></p><ul><li><p><code>MarginalSampler</code>: Samples from \(P(X_S)\) - no conditioning</p></li>
 <li><p><code>ConditionalSampler</code>: Samples from \(P(X_S | X_{-S})\)- conditions on other features</p></li>
 </ul><p>This base class implements the public <code>$sample()</code> and <code>$sample_newdata()</code> methods,

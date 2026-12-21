@@ -341,8 +341,8 @@ as the permutation estimator, so the two can be compared on
 <span><span class="co">#&gt; 3:      x3 0.92079497 0.08252214 0.02453412</span></span>
 <span><span class="co">#&gt; 4:      x4 0.03191147 0.08884788 0.02453412</span></span></code></pre></div>
 <p>These are Monte Carlo standard errors of the <em>estimator</em> for
-the fixed trained model, test set, and reference subsample: they say how
-much the values would still move with more sampling, which is what
+the fixed trained model, test set, and background subsample: they say
+how much the values would still move with more sampling, which is what
 <code>early_stopping</code> compares against <code>se_threshold</code>
 (Covert &amp; Lee, 2021, Section 4.3). They do not quantify uncertainty
 about feature importance, since a fixed model’s SAGE values are fixed

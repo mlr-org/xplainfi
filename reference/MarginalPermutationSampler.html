@@ -78,7 +78,7 @@ relationship between the feature and the target as well as between rows.</p>
 <li><p>The association between feature values <strong>across rows</strong> is broken</p></li>
 <li><p>The marginal distribution of each feature is preserved</p></li>
 </ul><p><strong>Important distinction from SAGE's "marginal" approach:</strong></p><ul><li><p><code>MarginalPermutationSampler</code>: Shuffles features independently, breaking row structure</p></li>
-<li><p><code>MarginalSAGE</code>: Uses reference data but keeps rows intact (features in coalition stay together)</p></li>
+<li><p><code>MarginalSAGE</code>: Uses background data but keeps rows intact (features in coalition stay together)</p></li>
 </ul><p>This is the classic approach used in Permutation Feature Importance (PFI) and
 assumes features are independent.</p>
     </div>
@@ -137,50 +137,50 @@ assumes features are independent.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://mlr3.mlr-org.com" class="external-link">mlr3</a></span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">task</span> <span class="op">=</span> <span class="fu"><a href="https://mlr3.mlr-org.com/reference/mlr_sugar.html" class="external-link">tgen</a></span><span class="op">(</span><span class="st">"2dnormals"</span><span class="op">)</span><span class="op">$</span><span class="fu">generate</span><span class="op">(</span>n <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">task</span><span class="op">$</span><span class="fu">data</span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          y         x1           x2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     &lt;fctr&gt;      &lt;num&gt;        &lt;num&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  1:      A  0.6098224  0.136153101</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  2:      B -0.4698351 -1.267577141</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  3:      B -0.2494714 -1.085358831</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  4:      A  0.9084388 -1.065980431</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  5:      B -0.9840360  0.226351547</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  6:      B -1.5438871  0.003884024</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  7:      B -1.0459202 -3.284062263</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  8:      A  2.9437333  1.602887220</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  9:      B -1.1590105 -0.868849208</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10:      A  1.6796530  2.463742110</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          y         x1          x2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     &lt;fctr&gt;      &lt;num&gt;       &lt;num&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  1:      A  1.5168633  0.44703620</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  2:      A  1.6806033 -0.70708584</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  3:      A  1.7319585 -0.34598815</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  4:      A  1.4299678 -0.01963337</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  5:      B -1.2409048 -1.59678642</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  6:      B -1.1235985 -0.08065067</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  7:      A  1.7238798  0.96374617</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  8:      A  0.2405051  0.50387351</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  9:      B -1.6189737 -0.72567759</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10:      A  1.5919322  0.70799143</span>
 <span class="r-in"><span><span class="va">sampler</span> <span class="op">=</span> <span class="va">MarginalPermutationSampler</span><span class="op">$</span><span class="fu">new</span><span class="op">(</span><span class="va">task</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Sample using row_ids from stored task</span></span></span>
 <span class="r-in"><span><span class="va">sampler</span><span class="op">$</span><span class="fu">sample</span><span class="op">(</span><span class="st">"x1"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          y         x1           x2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     &lt;fctr&gt;      &lt;num&gt;        &lt;num&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  1:      A -0.9840360  0.136153101</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  2:      B -1.5438871 -1.267577141</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  3:      B  0.9084388 -1.085358831</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  4:      A -1.1590105 -1.065980431</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  5:      B  2.9437333  0.226351547</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  6:      B -0.2494714  0.003884024</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  7:      B  1.6796530 -3.284062263</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  8:      A -1.0459202  1.602887220</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  9:      B -0.4698351 -0.868849208</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10:      A  0.6098224  2.463742110</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          y         x1          x2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     &lt;fctr&gt;      &lt;num&gt;       &lt;num&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  1:      A  1.7319585  0.44703620</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  2:      A  0.2405051 -0.70708584</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  3:      A  1.7238798 -0.34598815</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  4:      A  1.5168633 -0.01963337</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  5:      B  1.4299678 -1.59678642</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  6:      B  1.5919322 -0.08065067</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  7:      A  1.6806033  0.96374617</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  8:      A -1.1235985  0.50387351</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  9:      B -1.2409048 -0.72567759</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10:      A -1.6189737  0.70799143</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Or use external data</span></span></span>
 <span class="r-in"><span><span class="va">data</span> <span class="op">=</span> <span class="va">task</span><span class="op">$</span><span class="fu">data</span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">sampler</span><span class="op">$</span><span class="fu">sample_newdata</span><span class="op">(</span><span class="st">"x1"</span>, newdata <span class="op">=</span> <span class="va">data</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          y         x1           x2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     &lt;fctr&gt;      &lt;num&gt;        &lt;num&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  1:      A  1.6796530  0.136153101</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  2:      B -0.4698351 -1.267577141</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  3:      B -0.2494714 -1.085358831</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  4:      A -1.5438871 -1.065980431</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  5:      B  0.6098224  0.226351547</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  6:      B -0.9840360  0.003884024</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  7:      B -1.1590105 -3.284062263</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  8:      A  0.9084388  1.602887220</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  9:      B -1.0459202 -0.868849208</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10:      A  2.9437333  2.463742110</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          y         x1          x2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     &lt;fctr&gt;      &lt;num&gt;       &lt;num&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  1:      A  1.7319585  0.44703620</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  2:      A -1.6189737 -0.70708584</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  3:      A -1.1235985 -0.34598815</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  4:      A  1.6806033 -0.01963337</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  5:      B  0.2405051 -1.59678642</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  6:      B  1.7238798 -0.08065067</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  7:      A  1.4299678  0.96374617</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  8:      A -1.2409048  0.50387351</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  9:      B  1.5919322 -0.72567759</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10:      A  1.5168633  0.70799143</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -76,7 +76,7 @@ This is an abstract class - use <a href="MarginalSAGE.html">MarginalSAGE</a> or 
     <p>SAGE uses Shapley values to fairly distribute the total prediction
 performance among all features. Unlike perturbation-based methods,
 SAGE marginalizes features by integrating over their distribution.
-This is approximated by averaging predictions over a reference dataset.</p>
+This is approximated by averaging predictions over a background dataset.</p>
 <p>SAGE values are reductions in the measure's score relative to the empty coalition,
 <code>score(empty) - score(S)</code>, so that positive values mean the feature improves performance.
 For measures that are maximized (<code>measure$minimize = FALSE</code>, e.g. <code>classif.acc</code>) the scores are
@@ -84,7 +84,7 @@ negated internally, so the sign convention is the same for all measures.</p>
 <p><strong>Standard errors</strong>: The standard errors reported in <code>$convergence_history</code> and <code>$convergence()</code> are
 Monte Carlo standard errors of the Shapley <em>estimator</em>: how much the estimates would still move if
 more permutations or coalitions were sampled, for the fixed trained model, the fixed test set, and (for
-<a href="MarginalSAGE.html">MarginalSAGE</a>) the fixed reference subsample.
+<a href="MarginalSAGE.html">MarginalSAGE</a>) the fixed background subsample.
 They are convergence diagnostics in the sense of Covert &amp; Lee (2021, Section 4.3), not inference about
 feature importance.
 The difference shows in what makes an interval narrower: these standard errors shrink towards zero with a

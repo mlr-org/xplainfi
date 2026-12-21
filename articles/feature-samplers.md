@@ -155,10 +155,10 @@ Note that the permutation is only performed *within* the requested
 **Use in PFI**: The permutation sampler is used by default in
 Permutation Feature Importance
 
-## Marginal Reference Sampler
+## Marginal Background Sampler
 
-The `MarginalReferenceSampler` is another type of marginal sampler that
-samples complete rows from reference data. Unlike
+The `MarginalBackgroundSampler` is another type of marginal sampler that
+samples complete rows from background data. Unlike
 `MarginalPermutationSampler` which shuffles feature values
 independently, this sampler preserves within-row dependencies by
 sampling intact observations.
@@ -167,7 +167,7 @@ sampling intact observations.
 
 - **MarginalPermutationSampler**: Shuffles each feature independently –
   breaks dependencies between sampled features
-- **MarginalReferenceSampler**: Samples complete reference rows –
+- **MarginalBackgroundSampler**: Samples complete background rows –
   preserves dependencies of the sampled features
 
 This is the approach used in [SAGE (Shapley Additive Global
@@ -184,12 +184,12 @@ sampling infrastructure independent.
 
 ``` r
 
-# Create marginal reference sampler with n_samples reference pool
-marginal_ref = MarginalReferenceSampler$new(task_mixed, n_samples = 30L)
+# Create marginal background sampler with n_samples background pool
+marginal_bg = MarginalBackgroundSampler$new(task_mixed, n_samples = 30L)
 
-# Sample a feature - each row gets values from a randomly sampled reference row
+# Sample a feature - each row gets values from a randomly sampled background row
 original = task_mixed$data(rows = 1:5)
-sampled = marginal_ref$sample("bill_length", row_ids = 1:5)
+sampled = marginal_bg$sample("bill_length", row_ids = 1:5)
 
 # Compare
 data.table(
@@ -208,7 +208,7 @@ data.table(
 
 **Parameters:**
 
-- `n_samples`: Controls the size of the reference data pool
+- `n_samples`: Controls the size of the background data pool
   - If `NULL`: uses all task data
   - If specified: subsamples that many rows from task
 
@@ -216,7 +216,7 @@ data.table(
 
 To demonstrate the difference, consider features that are correlated as
 in `task_numeric`. Here, `x1` and `x2` are correlated, and if we sample
-them jointly, only `MarginalReferenceSampler` retains their original
+them jointly, only `MarginalBackgroundSampler` retains their original
 correlation (approximately).
 
 ``` r
@@ -225,29 +225,29 @@ correlation (approximately).
 perm = MarginalPermutationSampler$new(task_numeric)
 sampled_perm = perm$sample(c("x1", "x2"), row_ids = 1:10)
 
-# Sample with MarginalReferenceSampler (preserves within-row correlations)
-ref = MarginalReferenceSampler$new(task_numeric, n_samples = 50L)
-sampled_ref = ref$sample(c("x1", "x2"), row_ids = 1:10)
+# Sample with MarginalBackgroundSampler (preserves within-row correlations)
+bg = MarginalBackgroundSampler$new(task_numeric, n_samples = 50L)
+sampled_bg = bg$sample(c("x1", "x2"), row_ids = 1:10)
 
 # Check correlations
 cor_original = cor(task_numeric$data()$x1, task_numeric$data()$x2)
 cor_perm = cor(sampled_perm$x1, sampled_perm$x2)
-cor_ref = cor(sampled_ref$x1, sampled_ref$x2)
+cor_bg = cor(sampled_bg$x1, sampled_bg$x2)
 
 data.table(
-    method = c("Original", "Permutation", "Reference"),
-    correlation = c(cor_original, cor_perm, cor_ref)
+    method = c("Original", "Permutation", "Background"),
+    correlation = c(cor_original, cor_perm, cor_bg)
 )
 #>         method correlation
 #>         <char>       <num>
 #> 1:    Original   0.8794067
 #> 2: Permutation   0.2353592
-#> 3:   Reference   0.8579748
+#> 3:  Background   0.8579748
 ```
 
-The reference sampler better preserves the correlation structure because
-it samples complete rows, while permutation completely breaks the
-dependency.
+The background sampler better preserves the correlation structure
+because it samples complete rows, while permutation completely breaks
+the dependency.
 
 ## Conditional Samplers
 

@@ -19,6 +19,12 @@
 - `ConditionalKNNSampler` uses exactly `k` neighbors, and ties at the
   k-th distance are no longer expanded. Sampled values differ from
   previous versions for the same seed.
+- `MarginalReferenceSampler` is renamed to `MarginalBackgroundSampler`
+  and its `$reference_data` field to `$background_data`, following the
+  term “background data” of the Shapley literature and software. The old
+  class name and field remain as deprecated aliases that warn. The
+  documentation uses “background” throughout, including for the data
+  `MarginalSAGE` marginalizes over.
 - `SAGE` methods: `se_threshold` now defaults to `0.025` (was `0.01`),
   matching the convergence criterion of the Python `sage` package, and
   `early_stopping` defaults to `FALSE` in the base class as it already

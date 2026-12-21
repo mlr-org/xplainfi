@@ -278,7 +278,7 @@ kernel_sage$convergence()
 ```
 
 These are Monte Carlo standard errors of the *estimator* for the fixed
-trained model, test set, and reference subsample: they say how much the
+trained model, test set, and background subsample: they say how much the
 values would still move with more sampling, which is what
 `early_stopping` compares against `se_threshold` (Covert & Lee, 2021,
 Section 4.3). They do not quantify uncertainty about feature importance,

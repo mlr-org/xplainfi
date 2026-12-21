@@ -13,17 +13,19 @@ approaches:
 - **MarginalPermutationSampler**: Shuffles features independently within
   the dataset
 
-- **MarginalReferenceSampler**: Samples complete rows from reference
+- **MarginalBackgroundSampler**: Samples complete rows from background
   data
 
-Both approaches sample from the marginal distribution P(X_S), but differ
-in how they preserve or break within-row dependencies:
+For a single feature both sample from its marginal distribution. For
+several features sampled together they differ:
 
-- Permutation breaks ALL dependencies (both with target and between
-  features)
+- Permutation samples each feature independently, from the product of
+  the single-feature marginals, which breaks the dependencies among the
+  sampled features as well
 
-- Reference sampling preserves WITHIN-row dependencies but breaks
-  dependencies with test data
+- Background sampling draws the features blockwise from one background
+  row, from their joint marginal distribution P(X_S), which preserves
+  the dependencies among them
 
 **Comparison with ConditionalSampler:**
 

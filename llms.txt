@@ -267,8 +267,8 @@ conditioning on other features.
 
 - [`MarginalPermutationSampler`](https://mlr-org.github.io/xplainfi/reference/MarginalPermutationSampler.md)
   : Marginal Permutation Sampler
-- [`MarginalReferenceSampler`](https://mlr-org.github.io/xplainfi/reference/MarginalReferenceSampler.md)
-  : Marginal Reference Sampler
+- [`MarginalBackgroundSampler`](https://mlr-org.github.io/xplainfi/reference/MarginalBackgroundSampler.md)
+  : Marginal Background Sampler
 
 ### Conditional sampling (with conditioning)
 

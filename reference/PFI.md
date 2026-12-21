@@ -159,8 +159,8 @@ pfi$importance()
 #> Key: <feature>
 #>    feature importance
 #>     <char>      <num>
-#> 1:      x1   7.897776
+#> 1:      x1   7.627576
 #> 2:      x2   0.000000
-#> 3:      x3   1.019353
+#> 3:      x3   0.871979
 #> 4:      x4   0.000000
 ```

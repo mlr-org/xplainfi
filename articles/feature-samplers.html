@@ -243,10 +243,10 @@ requested <code>row_ids</code>.</p>
 default in Permutation Feature Importance</p>
 </div>
 <div class="section level2">
-<h2 id="marginal-reference-sampler">Marginal Reference Sampler<a class="anchor" aria-label="anchor" href="#marginal-reference-sampler"></a>
+<h2 id="marginal-background-sampler">Marginal Background Sampler<a class="anchor" aria-label="anchor" href="#marginal-background-sampler"></a>
 </h2>
-<p>The <code>MarginalReferenceSampler</code> is another type of marginal
-sampler that samples complete rows from reference data. Unlike
+<p>The <code>MarginalBackgroundSampler</code> is another type of
+marginal sampler that samples complete rows from background data. Unlike
 <code>MarginalPermutationSampler</code> which shuffles feature values
 independently, this sampler preserves within-row dependencies by
 sampling intact observations.</p>
@@ -256,8 +256,8 @@ sampling intact observations.</p>
 <strong>MarginalPermutationSampler</strong>: Shuffles each feature
 independently – breaks dependencies between sampled features</li>
 <li>
-<strong>MarginalReferenceSampler</strong>: Samples complete
-reference rows – preserves dependencies of the sampled features</li>
+<strong>MarginalBackgroundSampler</strong>: Samples complete
+background rows – preserves dependencies of the sampled features</li>
 </ul>
 <p>This is the approach used in <a href="https://github.com/iancovert/sage" class="external-link">SAGE (Shapley Additive Global
 importancE)</a> for marginal feature importance. In this SAGE
@@ -269,12 +269,12 @@ marginal distribution. In <code>xplainfi</code>, we separate the
 we keep the sampling infrastructure independent.</p>
 <p><strong>How it works:</strong></p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Create marginal reference sampler with n_samples reference pool</span></span>
-<span><span class="va">marginal_ref</span> <span class="op">=</span> <span class="va"><a href="../reference/MarginalReferenceSampler.html">MarginalReferenceSampler</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span><span class="va">task_mixed</span>, n_samples <span class="op">=</span> <span class="fl">30L</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="co"># Create marginal background sampler with n_samples background pool</span></span>
+<span><span class="va">marginal_bg</span> <span class="op">=</span> <span class="va"><a href="../reference/MarginalBackgroundSampler.html">MarginalBackgroundSampler</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span><span class="va">task_mixed</span>, n_samples <span class="op">=</span> <span class="fl">30L</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Sample a feature - each row gets values from a randomly sampled reference row</span></span>
+<span><span class="co"># Sample a feature - each row gets values from a randomly sampled background row</span></span>
 <span><span class="va">original</span> <span class="op">=</span> <span class="va">task_mixed</span><span class="op">$</span><span class="fu">data</span><span class="op">(</span>rows <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">)</span></span>
-<span><span class="va">sampled</span> <span class="op">=</span> <span class="va">marginal_ref</span><span class="op">$</span><span class="fu">sample</span><span class="op">(</span><span class="st">"bill_length"</span>, row_ids <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">)</span></span>
+<span><span class="va">sampled</span> <span class="op">=</span> <span class="va">marginal_bg</span><span class="op">$</span><span class="fu">sample</span><span class="op">(</span><span class="st">"bill_length"</span>, row_ids <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Compare</span></span>
 <span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/data.table.html" class="external-link">data.table</a></span><span class="op">(</span></span>
@@ -292,7 +292,8 @@ we keep the sampling infrastructure independent.</p>
 <p><strong>Parameters:</strong></p>
 <ul>
 <li>
-<code>n_samples</code>: Controls the size of the reference data pool
+<code>n_samples</code>: Controls the size of the background data
+pool
 <ul>
 <li>If <code>NULL</code>: uses all task data</li>
 <li>If specified: subsamples that many rows from task</li>
@@ -303,32 +304,32 @@ we keep the sampling infrastructure independent.</p>
 <p>To demonstrate the difference, consider features that are correlated
 as in <code>task_numeric</code>. Here, <code>x1</code> and
 <code>x2</code> are correlated, and if we sample them jointly, only
-<code>MarginalReferenceSampler</code> retains their original correlation
-(approximately).</p>
+<code>MarginalBackgroundSampler</code> retains their original
+correlation (approximately).</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Sample with MarginalPermutationSampler (breaks correlations)</span></span>
 <span><span class="va">perm</span> <span class="op">=</span> <span class="va"><a href="../reference/MarginalPermutationSampler.html">MarginalPermutationSampler</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span><span class="va">task_numeric</span><span class="op">)</span></span>
 <span><span class="va">sampled_perm</span> <span class="op">=</span> <span class="va">perm</span><span class="op">$</span><span class="fu">sample</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x1"</span>, <span class="st">"x2"</span><span class="op">)</span>, row_ids <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">10</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Sample with MarginalReferenceSampler (preserves within-row correlations)</span></span>
-<span><span class="va">ref</span> <span class="op">=</span> <span class="va"><a href="../reference/MarginalReferenceSampler.html">MarginalReferenceSampler</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span><span class="va">task_numeric</span>, n_samples <span class="op">=</span> <span class="fl">50L</span><span class="op">)</span></span>
-<span><span class="va">sampled_ref</span> <span class="op">=</span> <span class="va">ref</span><span class="op">$</span><span class="fu">sample</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x1"</span>, <span class="st">"x2"</span><span class="op">)</span>, row_ids <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">10</span><span class="op">)</span></span>
+<span><span class="co"># Sample with MarginalBackgroundSampler (preserves within-row correlations)</span></span>
+<span><span class="va">bg</span> <span class="op">=</span> <span class="va"><a href="../reference/MarginalBackgroundSampler.html">MarginalBackgroundSampler</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span><span class="va">task_numeric</span>, n_samples <span class="op">=</span> <span class="fl">50L</span><span class="op">)</span></span>
+<span><span class="va">sampled_bg</span> <span class="op">=</span> <span class="va">bg</span><span class="op">$</span><span class="fu">sample</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x1"</span>, <span class="st">"x2"</span><span class="op">)</span>, row_ids <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">10</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Check correlations</span></span>
 <span><span class="va">cor_original</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">task_numeric</span><span class="op">$</span><span class="fu">data</span><span class="op">(</span><span class="op">)</span><span class="op">$</span><span class="va">x1</span>, <span class="va">task_numeric</span><span class="op">$</span><span class="fu">data</span><span class="op">(</span><span class="op">)</span><span class="op">$</span><span class="va">x2</span><span class="op">)</span></span>
 <span><span class="va">cor_perm</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">sampled_perm</span><span class="op">$</span><span class="va">x1</span>, <span class="va">sampled_perm</span><span class="op">$</span><span class="va">x2</span><span class="op">)</span></span>
-<span><span class="va">cor_ref</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">sampled_ref</span><span class="op">$</span><span class="va">x1</span>, <span class="va">sampled_ref</span><span class="op">$</span><span class="va">x2</span><span class="op">)</span></span>
+<span><span class="va">cor_bg</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">sampled_bg</span><span class="op">$</span><span class="va">x1</span>, <span class="va">sampled_bg</span><span class="op">$</span><span class="va">x2</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/data.table.html" class="external-link">data.table</a></span><span class="op">(</span></span>
-<span>    method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Original"</span>, <span class="st">"Permutation"</span>, <span class="st">"Reference"</span><span class="op">)</span>,</span>
-<span>    correlation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">cor_original</span>, <span class="va">cor_perm</span>, <span class="va">cor_ref</span><span class="op">)</span></span>
+<span>    method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Original"</span>, <span class="st">"Permutation"</span>, <span class="st">"Background"</span><span class="op">)</span>,</span>
+<span>    correlation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">cor_original</span>, <span class="va">cor_perm</span>, <span class="va">cor_bg</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt;         method correlation</span></span>
 <span><span class="co">#&gt;         &lt;char&gt;       &lt;num&gt;</span></span>
 <span><span class="co">#&gt; 1:    Original   0.8794067</span></span>
 <span><span class="co">#&gt; 2: Permutation   0.2353592</span></span>
-<span><span class="co">#&gt; 3:   Reference   0.8579748</span></span></code></pre></div>
-<p>The reference sampler better preserves the correlation structure
+<span><span class="co">#&gt; 3:  Background   0.8579748</span></span></code></pre></div>
+<p>The background sampler better preserves the correlation structure
 because it samples complete rows, while permutation completely breaks
 the dependency.</p>
 </div>
