@@ -22,7 +22,7 @@ negated internally, so the sign convention is the same for all measures.
 \strong{Standard errors}: The standard errors reported in \verb{$convergence_history} and \verb{$convergence()} are
 Monte Carlo standard errors of the Shapley \emph{estimator}: how much the estimates would still move if
 more permutations or coalitions were sampled, for the fixed trained model, the fixed test set, and (for
-\link{MarginalSAGE}) the fixed background subsample.
+\link{MarginalSAGE}) the background rows drawn for that run.
 They are convergence diagnostics in the sense of Covert & Lee (2021, Section 4.3), not inference about
 feature importance.
 The difference shows in what makes an interval narrower: these standard errors shrink towards zero with a
@@ -399,12 +399,15 @@ This is the identity of SAGE values and the expectation of SHAP values of the lo
 (Covert et al. 2020, Section 3.1; Lundberg et al. 2020).
 With the test observations as a random sample, a one-sample t-test on them is inference about
 the population SAGE value of the fitted model, in the same sense as \code{"cpi"} is for \link{CFI}.
-It is conditional on the model (and for \link{MarginalSAGE} on the background data, for \link{ConditionalSAGE}
-on the fitted sampler), so it says nothing about the variability from refitting on new training data.
-For \link{MarginalSAGE} the estimand is the SAGE value under marginalization over the \code{n_samples} background rows,
-not over the population: the sampling error of the background sample is not part of the standard error,
-and a feature the model barely uses can have a small nonzero value that only reflects that sample.
-Use a large \code{n_samples} if the population value is of interest.
+It is conditional on the model (and for \link{ConditionalSAGE} on the fitted sampler),
+so it says nothing about the variability from refitting on new training data.
+For \link{MarginalSAGE} with the default \code{background = "observation"}, the choice of background rows differs between
+observations and is part of the between-observation variance.
+With \code{background = "fixed"} the estimand is the SAGE value for that one background set:
+its sampling error is not part of the standard error,
+and a feature the model barely uses can have a small nonzero value that only reflects that set.
+In both cases the value function averages over \code{n_samples} rows, which leaves a bias of order \code{1 / n_samples}
+against marginalization over the population.
 
 The variance of the estimate is \eqn{\mathrm{var}_i(\hat\phi_j(i)) / n_{test}} for \code{estimator = "exact"},
 which also covers the sampler's Monte Carlo error for \link{ConditionalSAGE}, as it is independent across

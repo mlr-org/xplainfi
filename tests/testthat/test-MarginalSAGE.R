@@ -510,7 +510,14 @@ test_that("background is drawn from the training rows, fixed or per observation"
     nrow(merge(unique(bg), train, by = task$feature_names)) == nrow(unique(bg))
   }
 
-  fixed = MarginalSAGE$new(task, lrn("regr.rpart"), resampling = resampling, n_permutations = 3L, n_samples = 10L)
+  fixed = MarginalSAGE$new(
+    task,
+    lrn("regr.rpart"),
+    resampling = resampling,
+    n_permutations = 3L,
+    n_samples = 10L,
+    background = "fixed"
+  )
   fixed$compute()
   expect_importance_dt(fixed$importance(), features = fixed$features)
   bg1 = background_rows(fixed, 1L)
@@ -527,9 +534,9 @@ test_that("background is drawn from the training rows, fixed or per observation"
     lrn("regr.rpart"),
     resampling = resampling,
     estimator = "exact",
-    n_samples = 10L,
-    background = "observation"
+    n_samples = 10L
   )
+  expect_identical(per_obs$param_set$values$background, "observation")
   per_obs$compute()
   expect_importance_dt(per_obs$importance(), features = per_obs$features)
   bg_obs = background_rows(per_obs, 1L)
@@ -562,15 +569,15 @@ test_that("background_row_ids fixes the background set", {
   make = function(...) {
     MarginalSAGE$new(task, lrn("regr.rpart"), resampling = resampling, estimator = "exact", ...)
   }
-  a = make(background_row_ids = ids, n_samples = 50L)
+  a = make(background = "fixed", background_row_ids = ids, n_samples = 50L)
   expect_identical(a$param_set$values$n_samples, 12L)
   a$compute()
-  b = make(background_row_ids = ids)
+  b = make(background = "fixed", background_row_ids = ids)
   b$compute()
   expect_equal(a$importance()$importance, b$importance()$importance, tolerance = 1e-12)
   expect_error(make(background_row_ids = c(1L, 10000L)), "subset")
 
-  pooled = make(background = "observation", background_row_ids = ids, n_samples = 4L)
+  pooled = make(background_row_ids = ids, n_samples = 4L)
   pooled$compute()
   expect_identical(nrow(pooled$.__enclos_env__$private$background_data), 12L)
   checkmate::expect_data_table(pooled$importance(ci_method = "loss_shap"), nrows = length(pooled$features))

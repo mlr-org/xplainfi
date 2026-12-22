@@ -10,19 +10,21 @@
 #' never part of its own background (or from `background_row_ids` if given).
 #' They are drawn once per resampling iteration and kept, so recomputing targets the same value function.
 #'
-#' - `background = "fixed"` (default) uses the same `n_samples` rows for all test observations.
-#'   This is what the Python `sage` package and `shap` do with the background data they are given, so results
-#'   are comparable to them for the same background rows (`background_row_ids`).
+#' - `background = "observation"` (default) draws a separate set of `n_samples` rows for every test observation,
+#'   used for all coalitions of that observation.
+#'   The variability from the choice of background rows is then independent across observations, averages out
+#'   over the test set, and is part of the between-observation variance of `ci_method = "loss_shap"`.
+#'   The kernel estimator pairs coalition draws with single observations and draws a new set for every draw.
+#' - `background = "fixed"` uses the same `n_samples` rows for all test observations.
+#'   This is what the Python `sage` package and `shap` do with the background data they are given,
+#'   so use it together with `background_row_ids` to compare results with them on the same background rows.
 #'   The SAGE values are then those of the value function defined by this particular background set.
 #'   They vary with the set at a rate of `1 / sqrt(n_samples)`, which no standard error of a single run reflects,
 #'   neither `$convergence()` nor `$importance(ci_method = "loss_shap")`.
-#' - `background = "observation"` draws a separate set of `n_samples` rows for every test observation, used for all
-#'   coalitions of that observation.
-#'   The variability from the choice of background rows is then independent across observations, averages out
-#'   over the test set, and is part of the between-observation variance of `ci_method = "loss_shap"`.
-#'   The cost is the same number of model evaluations.
-#'   The kernel estimator pairs coalition draws with single observations and draws a new set for every draw.
+#'   For features with small importance this can change the sign of the value,
+#'   and `ci_method = "loss_shap"` then tests the value for that set, not for the population.
 #'
+#' Both modes need the same number of model evaluations.
 #' In both cases the value function is the loss of a prediction averaged over `n_samples` rows, which differs from
 #' the loss under marginalization over the population by a bias of order `1 / n_samples`.
 #'
@@ -48,13 +50,15 @@ MarginalSAGE = R6Class(
     #' Creates a new instance of the MarginalSAGE class.
     #' @param task,learner,measure,resampling,features,estimator,n_permutations,n_coalitions,max_features Passed to [SAGE].
     #' @param batch_size,n_samples,early_stopping,se_threshold,min_permutations,check_interval Passed to [SAGE].
-    #' @param background (`character(1)`: `"fixed"`) How the background data for marginalization is drawn, see Details.
-    #'   `"fixed"` uses one set of `n_samples` background rows for all test observations of a resampling iteration.
+    #' @param background (`character(1)`: `"observation"`) How the background data for marginalization is drawn,
+    #'   see Details.
     #'   `"observation"` draws a separate set of `n_samples` background rows for every test observation.
+    #'   `"fixed"` uses one set of `n_samples` background rows for all test observations of a resampling iteration,
+    #'   as the Python `sage` package does.
     #' @param background_row_ids (`integer()` | `NULL`) Row ids of `task` to take the background data from.
     #'   If `NULL` (default), the training rows of each resampling iteration are used.
-    #'   With `background = "fixed"` the given rows are the background set as is and `n_samples` is set to their
-    #'   number; with `background = "observation"` they are the pool the sets are drawn from.
+    #'   With `background = "observation"` they are the pool the sets are drawn from.
+    #'   With `background = "fixed"` the given rows are the background set as is, and `n_samples` is set to their number.
     initialize = function(
       task,
       learner,
@@ -71,7 +75,7 @@ MarginalSAGE = R6Class(
       se_threshold = 0.025,
       min_permutations = 10L,
       check_interval = 1L,
-      background = c("fixed", "observation"),
+      background = c("observation", "fixed"),
       background_row_ids = NULL
     ) {
       background = match.arg(background)
@@ -108,7 +112,7 @@ MarginalSAGE = R6Class(
       )
       self$param_set = c(
         self$param_set,
-        paradox::ps(background = paradox::p_fct(c("fixed", "observation"), default = "fixed"))
+        paradox::ps(background = paradox::p_fct(c("observation", "fixed"), default = "observation"))
       )
       self$param_set$values$background = background
       private$.background_row_ids = background_row_ids

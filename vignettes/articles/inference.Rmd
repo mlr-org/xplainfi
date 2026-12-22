@@ -501,7 +501,9 @@ The standard error then adds that Monte Carlo variance to the between-observatio
 The kernel estimator pairs every coalition draw with a single observation and has no observation-wise values, so `ci_method = "loss_shap"` is not available for it.
 
 The same caveats as for CPI apply: the result is conditional on the fitted model, and a single test set is assumed.
-For `MarginalSAGE` it is also conditional on the background sample used for marginalization (`n_samples` rows), whose own sampling error is not part of the standard error, and for `ConditionalSAGE` on the fitted sampler.
+For `ConditionalSAGE` it is also conditional on the fitted sampler.
+For `MarginalSAGE` the default `background = "observation"` draws separate background rows for every test observation, so their sampling error is part of the standard error.
+With `background = "fixed"` it is not, and the result is conditional on the one background set.
 A SAGE value of zero is not the same as conditional independence of feature and target, so the one-sided test asks whether the feature improves the model's performance on average over coalitions, not whether it carries information.
 
 ## Monte Carlo standard errors of SAGE are not inference

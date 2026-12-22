@@ -18,7 +18,7 @@
 #' **Standard errors**: The standard errors reported in `$convergence_history` and `$convergence()` are
 #' Monte Carlo standard errors of the Shapley *estimator*: how much the estimates would still move if
 #' more permutations or coalitions were sampled, for the fixed trained model, the fixed test set, and (for
-#' [MarginalSAGE]) the fixed background subsample.
+#' [MarginalSAGE]) the background rows drawn for that run.
 #' They are convergence diagnostics in the sense of Covert & Lee (2021, Section 4.3), not inference about
 #' feature importance.
 #' The difference shows in what makes an interval narrower: these standard errors shrink towards zero with a
@@ -554,12 +554,15 @@ SAGE = R6Class(
     #' (Covert et al. 2020, Section 3.1; Lundberg et al. 2020).
     #' With the test observations as a random sample, a one-sample t-test on them is inference about
     #' the population SAGE value of the fitted model, in the same sense as `"cpi"` is for [CFI].
-    #' It is conditional on the model (and for [MarginalSAGE] on the background data, for [ConditionalSAGE]
-    #' on the fitted sampler), so it says nothing about the variability from refitting on new training data.
-    #' For [MarginalSAGE] the estimand is the SAGE value under marginalization over the `n_samples` background rows,
-    #' not over the population: the sampling error of the background sample is not part of the standard error,
-    #' and a feature the model barely uses can have a small nonzero value that only reflects that sample.
-    #' Use a large `n_samples` if the population value is of interest.
+    #' It is conditional on the model (and for [ConditionalSAGE] on the fitted sampler),
+    #' so it says nothing about the variability from refitting on new training data.
+    #' For [MarginalSAGE] with the default `background = "observation"`, the choice of background rows differs between
+    #' observations and is part of the between-observation variance.
+    #' With `background = "fixed"` the estimand is the SAGE value for that one background set:
+    #' its sampling error is not part of the standard error,
+    #' and a feature the model barely uses can have a small nonzero value that only reflects that set.
+    #' In both cases the value function averages over `n_samples` rows, which leaves a bias of order `1 / n_samples`
+    #' against marginalization over the population.
     #'
     #' The variance of the estimate is \eqn{\mathrm{var}_i(\hat\phi_j(i)) / n_{test}} for `estimator = "exact"`,
     #' which also covers the sampler's Monte Carlo error for [ConditionalSAGE], as it is independent across
@@ -1467,6 +1470,17 @@ SAGE = R6Class(
         self$task$class_names
       )
 
+      # Probability ties are broken at random. One shared draw keeps the coalition losses and the
+      # observation-wise losses consistent.
+      if (self$task$task_type == "classif" && self$measure$predict_type == "response") {
+        prob = as.matrix(avg_preds[, .SD, .SDcols = self$task$class_names])
+        set(
+          avg_preds,
+          j = ".response",
+          value = factor(self$task$class_names[max.col(prob, ties.method = "random")], levels = self$task$class_names)
+        )
+      }
+
       # Private method (needs self$task and self$measure)
       coalition_losses = private$.calculate_coalition_losses(avg_preds, n_test, test_dt)
 
@@ -1488,11 +1502,6 @@ SAGE = R6Class(
     # Observation-wise losses of all coalitions in one Prediction. Relies on `avg_preds` being keyed by
     # coalition and test instance, as `.calculate_coalition_losses()` leaves it.
     .coalition_obs_losses = function(avg_preds, test_dt) {
-      # PredictionClassif breaks probability ties at random, which must not shift the RNG stream of the estimator.
-      seed = globalenv()[[".Random.seed"]]
-      if (!is.null(seed)) {
-        on.exit(assign(".Random.seed", seed, envir = globalenv()), add = TRUE)
-      }
       n_test = nrow(test_dt)
       n_rows = nrow(avg_preds)
       truth = rep(test_dt[[self$task$target_names]], times = n_rows / n_test)
@@ -1500,6 +1509,7 @@ SAGE = R6Class(
         PredictionClassif$new(
           row_ids = seq_len(n_rows),
           truth = truth,
+          response = avg_preds[[".response"]],
           prob = as.matrix(avg_preds[, .SD, .SDcols = self$task$class_names])
         )
       } else {
@@ -1576,6 +1586,7 @@ SAGE = R6Class(
           PredictionClassif$new(
             row_ids = seq_len(n_test),
             truth = truth,
+            response = block[[".response"]],
             prob = as.matrix(block[, .SD, .SDcols = class_names])
           )$score(measure)
         }

@@ -14,20 +14,22 @@ The background rows are taken from the training rows of each resampling iteratio
 never part of its own background (or from \code{background_row_ids} if given).
 They are drawn once per resampling iteration and kept, so recomputing targets the same value function.
 \itemize{
-\item \code{background = "fixed"} (default) uses the same \code{n_samples} rows for all test observations.
-This is what the Python \code{sage} package and \code{shap} do with the background data they are given, so results
-are comparable to them for the same background rows (\code{background_row_ids}).
+\item \code{background = "observation"} (default) draws a separate set of \code{n_samples} rows for every test observation,
+used for all coalitions of that observation.
+The variability from the choice of background rows is then independent across observations, averages out
+over the test set, and is part of the between-observation variance of \code{ci_method = "loss_shap"}.
+The kernel estimator pairs coalition draws with single observations and draws a new set for every draw.
+\item \code{background = "fixed"} uses the same \code{n_samples} rows for all test observations.
+This is what the Python \code{sage} package and \code{shap} do with the background data they are given,
+so use it together with \code{background_row_ids} to compare results with them on the same background rows.
 The SAGE values are then those of the value function defined by this particular background set.
 They vary with the set at a rate of \code{1 / sqrt(n_samples)}, which no standard error of a single run reflects,
 neither \verb{$convergence()} nor \verb{$importance(ci_method = "loss_shap")}.
-\item \code{background = "observation"} draws a separate set of \code{n_samples} rows for every test observation, used for all
-coalitions of that observation.
-The variability from the choice of background rows is then independent across observations, averages out
-over the test set, and is part of the between-observation variance of \code{ci_method = "loss_shap"}.
-The cost is the same number of model evaluations.
-The kernel estimator pairs coalition draws with single observations and draws a new set for every draw.
+For features with small importance this can change the sign of the value,
+and \code{ci_method = "loss_shap"} then tests the value for that set, not for the population.
 }
 
+Both modes need the same number of model evaluations.
 In both cases the value function is the loss of a prediction averaged over \code{n_samples} rows, which differs from
 the loss under marginalization over the population by a bias of order \code{1 / n_samples}.
 }
@@ -94,7 +96,7 @@ sage$compute()
   se_threshold = 0.025,
   min_permutations = 10L,
   check_interval = 1L,
-  background = c("fixed", "observation"),
+  background = c("observation", "fixed"),
   background_row_ids = NULL
 )}
     \if{html}{\out{</div>}}
@@ -104,13 +106,15 @@ sage$compute()
     \describe{
       \item{\code{task, learner, measure, resampling, features, estimator, n_permutations, n_coalitions, max_features}}{Passed to \link{SAGE}.}
       \item{\code{batch_size, n_samples, early_stopping, se_threshold, min_permutations, check_interval}}{Passed to \link{SAGE}.}
-      \item{\code{background}}{(\code{character(1)}: \code{"fixed"}) How the background data for marginalization is drawn, see Details.
-\code{"fixed"} uses one set of \code{n_samples} background rows for all test observations of a resampling iteration.
-\code{"observation"} draws a separate set of \code{n_samples} background rows for every test observation.}
+      \item{\code{background}}{(\code{character(1)}: \code{"observation"}) How the background data for marginalization is drawn,
+see Details.
+\code{"observation"} draws a separate set of \code{n_samples} background rows for every test observation.
+\code{"fixed"} uses one set of \code{n_samples} background rows for all test observations of a resampling iteration,
+as the Python \code{sage} package does.}
       \item{\code{background_row_ids}}{(\code{integer()} | \code{NULL}) Row ids of \code{task} to take the background data from.
 If \code{NULL} (default), the training rows of each resampling iteration are used.
-With \code{background = "fixed"} the given rows are the background set as is and \code{n_samples} is set to their
-number; with \code{background = "observation"} they are the pool the sets are drawn from.}
+With \code{background = "observation"} they are the pool the sets are drawn from.
+With \code{background = "fixed"} the given rows are the background set as is, and \code{n_samples} is set to their number.}
     }
     \if{html}{\out{</div>}}
   }

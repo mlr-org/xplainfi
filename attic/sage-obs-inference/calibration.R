@@ -120,7 +120,7 @@ run_sage = function(fixed, task_test, estimator_args, background = fixed$backgro
     background_args = if (fixed$background_mode == "observation") {
       list(background = "observation")
     } else {
-      list(background_row_ids = train_ids)
+      list(background = "fixed", background_row_ids = train_ids)
     }
     do.call(MarginalSAGE$new, c(args, list(task = task, resampling = resampling), background_args))
   } else {
