@@ -18,7 +18,7 @@
 #' **Standard errors**: The standard errors reported in `$convergence_history` and `$convergence()` are
 #' Monte Carlo standard errors of the Shapley *estimator*: how much the estimates would still move if
 #' more permutations or coalitions were sampled, for the fixed trained model, the fixed test set, and (for
-#' [MarginalSAGE]) the fixed background subsample.
+#' [MarginalSAGE]) the background rows drawn for that run.
 #' They are convergence diagnostics in the sense of Covert & Lee (2021, Section 4.3), not inference about
 #' feature importance.
 #' The difference shows in what makes an interval narrower: these standard errors shrink towards zero with a
@@ -30,6 +30,9 @@
 #' They also say nothing about variability across train/test splits or refits.
 #' The resampling-based `ci_method`s of `$importance()` cover that and contain the Monte Carlo error as well,
 #' since every resampling iteration samples its own permutations or coalitions.
+#' Inference about the SAGE values of the fixed model, with the test observations as the random sample, is
+#' available as `$importance(ci_method = "loss_shap")`, which combines the between-observation variance with
+#' these Monte Carlo errors.
 #' For the permutation estimator the SE is the sample standard error of the per-permutation marginal
 #' contributions.
 #' For [ConditionalSAGE], both sampling estimators add the sampling error of the empty coalition's loss, which
@@ -92,9 +95,13 @@
 #' every iteration.
 #'
 #' @references
-#' `r print_bib("lundberg_2020")`
+#' `r print_bib("covert_2020")`
 #'
 #' `r print_bib("covert_2021")`
+#'
+#' `r print_bib("lundberg_2020")`
+#'
+#' `r print_bib("gnasso_2026")`
 #'
 #' @seealso [MarginalSAGE] [ConditionalSAGE]
 #'
@@ -305,6 +312,7 @@ SAGE = R6Class(
       ps$values$batch_size = batch_size
       ps$values$n_samples = n_samples
       self$param_set = ps
+      private$.ci_methods = c(private$.ci_methods, "loss_shap")
       # The exact estimator has no criterion to meet, so `converged` is NA rather than FALSE.
       if (estimator == "exact") {
         self$converged = NA
@@ -340,6 +348,10 @@ SAGE = R6Class(
       self$converged = if (estimator == "exact") NA else FALSE
       private$.budget_used = NULL
       private$.n_test = NULL
+      private$.obs_losses = NULL
+      private$.obs_variance = NULL
+      # The kernel estimator pairs each draw with one observation, so it has no per-observation values.
+      private$.track_obs = estimator != "kernel" && has_obs_loss(self$measure)
       m = length(self$features)
       passed = c(
         early_stopping = !is.null(early_stopping) && estimator == "exact",
@@ -475,6 +487,30 @@ SAGE = R6Class(
 
       # iter_rsmp, feature, importance -- score_baseline or so don't apply here
       private$.scores = scores
+
+      obs_parts = lapply(all_results, `[[`, "obs")
+      if (all(lengths(obs_parts) > 0L)) {
+        private$.obs_losses = rbindlist(lapply(seq_along(obs_parts), function(iter) {
+          values = obs_parts[[iter]]$values
+          data.table(
+            feature = rep(self$features, each = nrow(values)),
+            iter_rsmp = iter,
+            row_ids = rep(rr$resampling$test_set(iter), times = ncol(values)),
+            obs_importance = as.numeric(values)
+          )
+        }))
+        private$.obs_variance = rbindlist(lapply(seq_along(obs_parts), function(iter) {
+          part = obs_parts[[iter]]
+          data.table(
+            iter_rsmp = iter,
+            feature = self$features,
+            n_obs = nrow(part$values),
+            n_mc = part$n_mc,
+            var_mc = part$var_mc,
+            var_int = part$var_int
+          )
+        }))
+      }
     },
 
     #' @description
@@ -487,6 +523,7 @@ SAGE = R6Class(
       private$.budget_used = NULL
       private$.n_test = NULL
       private$.value_function = NULL
+      private$.obs_variance = NULL
     },
 
     #' @description
@@ -501,6 +538,173 @@ SAGE = R6Class(
     #'   coalition within each iteration, or `NULL` before `$compute()` and for the sampling estimators.
     value_function = function() {
       private$.value_function
+    },
+
+    #' @description
+    #' Get aggregated importance scores.
+    #' Extends the base `$importance()` method to support `ci_method = "loss_shap"`, observation-wise inference
+    #' about the SAGE values of the fitted model.
+    #'
+    #' @details
+    #' **`"loss_shap"`: observation-wise inference for a fixed model.**
+    #' For a measure whose score is the mean of its observation-wise losses, the SAGE value of feature
+    #' \eqn{j} is the mean over the test observations of their observation-wise SAGE values
+    #' \eqn{\phi_j(i)}, the Shapley values of the loss of observation \eqn{i} (see `$obs_loss()`).
+    #' This is the identity of SAGE values and the expectation of SHAP values of the loss, LossSHAP
+    #' (Covert et al. 2020, Section 3.1; Lundberg et al. 2020).
+    #' With the test observations as a random sample, a one-sample t-test on them is inference about
+    #' the population SAGE value of the fitted model, in the same sense as `"cpi"` is for [CFI].
+    #' It is conditional on the model (and for [ConditionalSAGE] on the fitted sampler),
+    #' so it says nothing about the variability from refitting on new training data.
+    #' For [MarginalSAGE] with the default `background = "observation"`, the choice of background rows differs between
+    #' observations and is part of the between-observation variance.
+    #' With `background = "fixed"` the estimand is the SAGE value for that one background set:
+    #' its sampling error is not part of the standard error,
+    #' and a feature the model barely uses can have a small nonzero value that only reflects that set.
+    #' In both cases the value function averages over `n_samples` rows, which leaves a bias of order `1 / n_samples`
+    #' against marginalization over the population.
+    #'
+    #' The variance of the estimate is \eqn{\mathrm{var}_i(\hat\phi_j(i)) / n_{test}} for `estimator = "exact"`,
+    #' which also covers the sampler's Monte Carlo error for [ConditionalSAGE], as it is independent across
+    #' observations.
+    #' For `estimator = "permutation"` all observations share the sampled permutations, so their error does
+    #' not average out over observations.
+    #' Contributions form a two-way layout (observation by permutation), and the variance estimate is
+    #' \deqn{\mathrm{var}_i(\hat\phi_j(i)) / n_{test} + \mathrm{var}_b(\hat\phi_j^{(b)}) / B - MS_{int} / (n_{test} B),}
+    #' where \eqn{\hat\phi_j^{(b)}} is the contribution of permutation \eqn{b} on the whole test set and
+    #' \eqn{MS_{int}} is the interaction mean square, which both variances contain and would otherwise be
+    #' counted twice.
+    #' The second term is the squared Monte Carlo standard error of `$convergence()` (without its
+    #' empty-coalition term for [ConditionalSAGE], which the first term already carries).
+    #' The t-distribution uses Satterthwaite degrees of freedom from \eqn{n_{test} - 1} and \eqn{B - 1},
+    #' so at least two permutations are required.
+    #'
+    #' Gnasso (2026) derives the same interval, the standard error of the mean of observation-wise Shapley values,
+    #' as semiparametric inference for a conditional SAGE-type importance of the model output.
+    #' That estimator samples permutations separately for each observation and needs no Monte Carlo term, and it
+    #' cross-fits the conditional sampler, which corresponds to `refit_sampler = TRUE` in [ConditionalSAGE].
+    #'
+    #' Not available for `estimator = "kernel"`, which pairs every coalition draw with a single observation
+    #' and so has no observation-wise SAGE values, or for measures that are not the mean of an observation-wise
+    #' loss (e.g. `regr.rmse`, `classif.auc`).
+    #' As for `"cpi"`, a single test set is assumed: with multiple resampling iterations the observations
+    #' are pooled as if they were one sample, with a warning.
+    #' `alternative = "greater"` tests \eqn{H_0: \phi_j \le 0}, where \eqn{\phi_j = 0} is not the same as
+    #' the feature being unused or conditionally independent of the target: Shapley values of features
+    #' without any contribution are zero, but values can also be negative, e.g. for a feature the model overfits.
+    #'
+    #' @param relation (`character(1)`) Not applicable to SAGE, ignored.
+    #' @param standardize (`logical(1)`: `FALSE`) If `TRUE`, importances are standardized by the highest score
+    #'   so all scores fall in `[-1, 1]`. Not supported for `ci_method = "loss_shap"`.
+    #' @param ci_method (`character(1)`: `"none"`) Variance estimation method.
+    #'   In addition to the base methods (`"none"`, `"raw"`, `"nadeau_bengio"`, `"quantile"`),
+    #'   SAGE supports `"loss_shap"`, see Details.
+    #' @param conf_level (`numeric(1)`: `0.95`) Confidence level for confidence intervals when `ci_method != "none"`.
+    #' @param alternative (`character(1)`: `"two.sided"`) Type of alternative hypothesis for statistical tests.
+    #'   `"greater"` tests H0: importance <= 0 vs H1: importance > 0 (one-sided).
+    #'   `"two.sided"` tests H0: importance = 0 vs H1: importance != 0.
+    #' @param p_adjust (`character(1)`: `"none"`) Method for p-value adjustment for multiple comparisons.
+    #'   Accepts any method supported by [stats::p.adjust.methods].
+    #'   When `"bonferroni"`, confidence intervals are also adjusted (alpha/k).
+    #' @param ... Additional arguments passed to the base method.
+    #' @return ([data.table][data.table::data.table]) Aggregated importance scores.
+    #'   For `ci_method = "loss_shap"` with columns `feature`, `importance`, `se`, `statistic`, `p.value`, `conf_lower`,
+    #'   and `conf_upper`.
+    importance = function(
+      relation = NULL,
+      standardize = FALSE,
+      ci_method = c("none", "raw", "nadeau_bengio", "quantile", "loss_shap"),
+      conf_level = 0.95,
+      alternative = c("two.sided", "greater"),
+      p_adjust = "none",
+      ...
+    ) {
+      if (length(ci_method) > 1) {
+        ci_method = ci_method[1]
+      }
+      alternative = match.arg(alternative)
+
+      if (!identical(ci_method, "loss_shap")) {
+        return(super$importance(
+          relation = relation,
+          standardize = standardize,
+          ci_method = ci_method,
+          conf_level = conf_level,
+          alternative = alternative,
+          p_adjust = p_adjust,
+          ...
+        ))
+      }
+
+      if (is.null(private$.scores)) {
+        cli::cli_inform(c(
+          x = "No importances computed yet!"
+        ))
+        return(invisible(NULL))
+      }
+      checkmate::assert_number(conf_level, lower = 0, upper = 1)
+      checkmate::assert_choice(p_adjust, choices = stats::p.adjust.methods)
+      if (identical(self$param_set$values$estimator, "kernel")) {
+        cli::cli_abort(c(
+          "{.code ci_method = \"loss_shap\"} is not available for {.code estimator = \"kernel\"}.",
+          "i" = "The kernel estimator pairs each coalition draw with a single test observation,
+                 so it has no observation-wise SAGE values.",
+          "i" = "Use {.code estimator = \"permutation\"} or {.code estimator = \"exact\"}."
+        ))
+      }
+      if (is.null(private$.obs_losses)) {
+        cli::cli_abort(c(
+          "{.code ci_method = \"loss_shap\"} requires a measure whose score is the mean of its observation-wise losses.",
+          "i" = "Measure {.val {self$measure$id}} is not, use e.g. {.code msr(\"regr.mse\")} or
+                 {.code msr(\"classif.logloss\")}."
+        ))
+      }
+      if (anyNA(private$.obs_variance$var_mc)) {
+        cli::cli_abort(c(
+          "{.code ci_method = \"loss_shap\"} requires at least two permutations.",
+          "i" = "The Monte Carlo variance cannot be estimated from a single permutation."
+        ))
+      }
+      if (standardize) {
+        cli::cli_warn(c(
+          "!" = "Standardization is not supported for {.code ci_method = \"loss_shap\"}.",
+          "i" = "Ignoring {.code standardize = TRUE}."
+        ))
+      }
+      check_single_resampling_iter(self$resampling)
+
+      agg_importance = importance_sage_loss_shap(
+        obs_loss = private$.obs_losses,
+        obs_variance = private$.obs_variance,
+        conf_level = conf_level,
+        alternative = alternative,
+        p_adjust = p_adjust,
+        loss_scale = mean(abs(self$resample_result$obs_loss(measures = self$measure)[[self$measure$id]]))
+      )
+      setkeyv(agg_importance, "feature")
+      agg_importance[]
+    },
+
+    #' @description
+    #' Observation-wise SAGE values: the Shapley values of the loss of each test observation ("LossSHAP"),
+    #' whose mean over the test observations is the SAGE value.
+    #' They are the basis of `$importance(ci_method = "loss_shap")`.
+    #' Recorded by the permutation and exact estimators for measures whose score is the mean of their
+    #' observation-wise losses.
+    #' For the permutation estimator each value carries the Monte Carlo error of the sampled permutations,
+    #' which all observations share.
+    #' @return A [`data.table`][data.table::data.table] with columns `feature`, `iter_rsmp`, `row_ids`, and
+    #'   `obs_importance`, or `NULL` (with a warning) if none were recorded.
+    obs_loss = function() {
+      if (is.null(private$.obs_losses)) {
+        cli::cli_warn(c(
+          x = "No observation-wise SAGE values stored!",
+          i = "They are recorded by {.fun $compute} for the permutation and exact estimators,
+               for measures whose score is the mean of their observation-wise losses."
+        ))
+        return(invisible(NULL))
+      }
+      copy(private$.obs_losses)
     },
 
     #' @description
@@ -676,6 +880,11 @@ SAGE = R6Class(
     .n_test = NULL,
     # v(S) per resampling iteration, recorded by the exact estimator; see $value_function().
     .value_function = NULL,
+    # Whether `$compute()` accumulates observation-wise SAGE values for `ci_method = "loss_shap"`.
+    .track_obs = FALSE,
+    # Per resampling iteration and feature: Monte Carlo variance of the SAGE value and the
+    # observation-by-permutation interaction variance it shares with the between-observation variance.
+    .obs_variance = NULL,
     # Whether the empty coalition's loss is random (conditional sampling) rather than fixed
     # by the background data.
     .random_null = FALSE,
@@ -717,8 +926,13 @@ SAGE = R6Class(
       converged = FALSE # Flag to indicate if convergence has been detected
 
       # Loss of the empty coalition, the anchor of every permutation's first contribution.
-      null = private$.null_loss(learner, test_dt, batch_size)
+      null = private$.null_loss(learner, test_dt, batch_size, obs = private$.track_obs)
       baseline_loss = null$loss
+      # NULL once the measure's score turns out not to be the mean of its observation-wise losses.
+      obs_acc = if (!is.null(null$obs)) {
+        zeros = matrix(0, nrow(test_dt), length(self$features), dimnames = list(NULL, self$features))
+        list(sum = zeros, sq = zeros)
+      }
       # The anchor's error enters feature j's estimate once per permutation that puts j first.
       n_first = setNames(numeric(length(self$features)), self$features)
 
@@ -760,8 +974,16 @@ SAGE = R6Class(
           learner,
           test_dt,
           checkpoint_coalitions,
-          batch_size
+          batch_size,
+          obs = !is.null(obs_acc)
         )
+        if (!is.null(obs_acc)) {
+          obs_acc = if (!is.null(checkpoint_losses$obs)) {
+            new = sage_obs_contributions(checkpoint_permutations, checkpoint_losses$obs, null$obs, self$features)
+            list(sum = obs_acc$sum + new$sum, sq = obs_acc$sq + new$sq)
+          }
+          checkpoint_losses = checkpoint_losses$losses
+        }
 
         # Update progress bar.
         if (xplain_opt("progress")) {
@@ -866,12 +1088,29 @@ SAGE = R6Class(
       # Calculate the final average SAGE values based on all completed permutations.
       final_sage_values = sage_values / n_completed
 
+      obs = if (!is.null(obs_acc)) {
+        n_test = nrow(test_dt)
+        values = obs_acc$sum / n_completed
+        # Two-way layout of contributions (observation x permutation): the variance of the
+        # permutation means without the anchor term (which the between-observation variance
+        # already carries), and the interaction mean square that both variances share.
+        var_mc = var_int = rep(NA_real_, length(self$features))
+        if (n_completed > 1L) {
+          ss_perm = sage_values_sq - n_completed * final_sage_values^2
+          var_mc = pmax(ss_perm, 0) / (n_completed - 1L) / n_completed
+          ss_int = colSums(obs_acc$sq) - n_completed * colSums(values^2) - n_test * ss_perm
+          var_int = pmax(ss_int, 0) / ((n_test - 1L) * (n_completed - 1L)) / (n_test * n_completed)
+        }
+        list(values = values, n_mc = n_completed, var_mc = as.numeric(var_mc), var_int = as.numeric(var_int))
+      }
+
       # Return the computed scores and convergence data.
       list(
         scores = data.table(
           feature = names(final_sage_values),
           importance = as.numeric(final_sage_values)
         ),
+        obs = obs,
         convergence_data = list(
           convergence_history = if (length(convergence_history) > 0) {
             rbindlist(convergence_history)
@@ -1093,10 +1332,26 @@ SAGE = R6Class(
       rows_per_coalition = nrow(test_dt) * self$param_set$values$n_samples
       chunk = as.integer(min(256L, max(1L, floor(2e6 / rows_per_coalition))))
       losses = numeric(n_coal)
+      # Observation-wise Shapley values accumulate chunk-wise, so the n_test x 2^p loss matrix is never held.
+      obs_values = if (private$.track_obs) matrix(0, nrow(test_dt), p, dimnames = list(NULL, features))
+      obs_weights = sage_exact_weights(masks, bit)
       start = 1L
       while (start <= n_coal) {
         idx = start:min(start + chunk - 1L, n_coal)
-        losses[idx] = private$.evaluate_coalitions_batch(learner, test_dt, coalitions[idx], batch_size)
+        chunk_losses = private$.evaluate_coalitions_batch(
+          learner,
+          test_dt,
+          coalitions[idx],
+          batch_size,
+          obs = !is.null(obs_values)
+        )
+        if (!is.null(obs_values)) {
+          obs_values = if (!is.null(chunk_losses$obs)) {
+            obs_values + chunk_losses$obs %*% obs_weights[idx, , drop = FALSE]
+          }
+          chunk_losses = chunk_losses$losses
+        }
+        losses[idx] = chunk_losses
         start = start + chunk
       }
 
@@ -1118,6 +1373,10 @@ SAGE = R6Class(
       list(
         scores = data.table(feature = features, importance = as.numeric(phi)),
         value_function = data.table(coalition = coalitions, size = size, loss = losses, value = v),
+        # No coalition sampling, so the between-observation variance is the whole variance.
+        obs = if (!is.null(obs_values)) {
+          list(values = obs_values, n_mc = NA_integer_, var_mc = rep(0, p), var_int = rep(0, p))
+        },
         convergence_data = list(
           convergence_history = NULL,
           converged = NA,
@@ -1132,12 +1391,13 @@ SAGE = R6Class(
     # stochastic value function (conditional sampling) it is itself a Monte Carlo estimate
     # shared by every draw of a run, so its noise never shows in the per-draw SEs. Two
     # independent evaluations give the loss (their mean) and an estimate of that variance.
-    .null_loss = function(learner, test_dt, batch_size = NULL) {
+    .null_loss = function(learner, test_dt, batch_size = NULL, obs = FALSE) {
       if (!private$.random_null) {
-        return(list(
-          loss = private$.evaluate_coalitions_batch(learner, test_dt, list(character(0)), batch_size),
-          var = 0
-        ))
+        res = private$.evaluate_coalitions_batch(learner, test_dt, list(character(0)), batch_size, obs = obs)
+        if (!obs) {
+          return(list(loss = res, var = 0))
+        }
+        return(list(loss = res$losses, var = 0, obs = if (!is.null(res$obs)) as.numeric(res$obs)))
       }
       .coalition_id = .test_instance_id = NULL # data.table NSE NOTE tax
       n_test = nrow(test_dt)
@@ -1161,21 +1421,28 @@ SAGE = R6Class(
       # Same sign convention as `.evaluate_coalitions_batch`.
       sign = if (isFALSE(self$measure$minimize)) -1 else 1
       scores = sign * vapply(preds, function(p) p$score(self$measure), numeric(1))
-      obs = if (has_obs_loss(self$measure)) {
+      obs_losses = if (has_obs_loss(self$measure)) {
         lapply(preds, function(p) sign * p$obs_loss(self$measure)[[self$measure$id]])
       }
       # When the score is the mean of the observation-wise losses, their paired differences
       # estimate the variance with n_test degrees of freedom; otherwise (e.g. RMSE, AUC) only
       # the two scores themselves are available, with one.
-      var = if (!is.null(obs) && isTRUE(all.equal(vapply(obs, mean, numeric(1)), scores))) {
-        mean((obs[[1L]] - obs[[2L]])^2 / 2) / (2 * n_test)
+      decomposable = !is.null(obs_losses) && isTRUE(all.equal(vapply(obs_losses, mean, numeric(1)), scores))
+      var = if (decomposable) {
+        mean((obs_losses[[1L]] - obs_losses[[2L]])^2 / 2) / (2 * n_test)
       } else {
         diff(scores)^2 / 4
       }
-      list(loss = mean(scores), var = var)
+      res = list(loss = mean(scores), var = var)
+      if (obs && decomposable) {
+        res$obs = (obs_losses[[1L]] + obs_losses[[2L]]) / 2
+      }
+      res
     },
 
-    .evaluate_coalitions_batch = function(learner, test_dt, all_coalitions, batch_size = NULL) {
+    # With `obs = TRUE` returns `list(losses, obs)`, `obs` being the n_test x n_coalitions matrix of
+    # observation-wise losses, or NULL if the measure's score is not their mean (e.g. RMSE, AUC).
+    .evaluate_coalitions_batch = function(learner, test_dt, all_coalitions, batch_size = NULL, obs = FALSE) {
       n_test = nrow(test_dt)
 
       if (xplain_opt("debug")) {
@@ -1204,6 +1471,17 @@ SAGE = R6Class(
         self$task$class_names
       )
 
+      # Probability ties are broken at random. One shared draw keeps the coalition losses and the
+      # observation-wise losses consistent.
+      if (self$task$task_type == "classif" && self$measure$predict_type == "response") {
+        prob = as.matrix(avg_preds[, .SD, .SDcols = self$task$class_names])
+        set(
+          avg_preds,
+          j = ".response",
+          value = factor(self$task$class_names[max.col(prob, ties.method = "random")], levels = self$task$class_names)
+        )
+      }
+
       # Private method (needs self$task and self$measure)
       coalition_losses = private$.calculate_coalition_losses(avg_preds, n_test, test_dt)
 
@@ -1212,7 +1490,38 @@ SAGE = R6Class(
       if (isFALSE(self$measure$minimize)) {
         coalition_losses = -coalition_losses
       }
-      coalition_losses
+      if (!obs) {
+        return(coalition_losses)
+      }
+      obs_losses = if (has_obs_loss(self$measure)) private$.coalition_obs_losses(avg_preds, test_dt)
+      if (!is.null(obs_losses) && !isTRUE(all.equal(colMeans(obs_losses), coalition_losses))) {
+        obs_losses = NULL
+      }
+      list(losses = coalition_losses, obs = obs_losses)
+    },
+
+    # Observation-wise losses of all coalitions in one Prediction. Relies on `avg_preds` being keyed by
+    # coalition and test instance, as `.calculate_coalition_losses()` leaves it.
+    .coalition_obs_losses = function(avg_preds, test_dt) {
+      n_test = nrow(test_dt)
+      n_rows = nrow(avg_preds)
+      truth = rep(test_dt[[self$task$target_names]], times = n_rows / n_test)
+      pred = if (self$task$task_type == "classif") {
+        PredictionClassif$new(
+          row_ids = seq_len(n_rows),
+          truth = truth,
+          response = avg_preds[[".response"]],
+          prob = as.matrix(avg_preds[, .SD, .SDcols = self$task$class_names])
+        )
+      } else {
+        PredictionRegr$new(row_ids = seq_len(n_rows), truth = truth, response = avg_preds$avg_pred)
+      }
+      losses = pred$obs_loss(measures = self$measure)[[self$measure$id]]
+      # Same sign convention as `.evaluate_coalitions_batch`.
+      if (isFALSE(self$measure$minimize)) {
+        losses = -losses
+      }
+      matrix(losses, nrow = n_test)
     },
 
     # Abstract method - must be implemented by subclasses
@@ -1278,6 +1587,7 @@ SAGE = R6Class(
           PredictionClassif$new(
             row_ids = seq_len(n_test),
             truth = truth,
+            response = block[[".response"]],
             prob = as.matrix(block[, .SD, .SDcols = class_names])
           )$score(measure)
         }

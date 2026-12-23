@@ -412,3 +412,24 @@ test_that("ConditionalSAGE with refit_sampler fits a sampler copy on each iterat
   expect_identical(sampler$fit_row_ids, task$row_ids)
   expect_null(sage$.__enclos_env__$private$.iter_sampler)
 })
+
+test_that("ConditionalSAGE permutation estimator supports ci_method = \"loss_shap\"", {
+  set.seed(3382)
+  task = sim_dgp_correlated(n = 150)
+  sage = ConditionalSAGE$new(
+    task = task,
+    learner = lrn("regr.rpart"),
+    sampler = ConditionalGaussianSampler$new(task),
+    n_permutations = 5L,
+    n_samples = 10L
+  )
+  sage$compute()
+  expect_equal(
+    sage$obs_loss()[, mean(obs_importance), keyby = "feature"]$V1,
+    sage$importance()$importance,
+    tolerance = 1e-10
+  )
+  imp = sage$importance(ci_method = "loss_shap")
+  expect_importance_dt(imp, features = sage$features)
+  checkmate::expect_numeric(imp$se, lower = 0, finite = TRUE, any.missing = FALSE)
+})

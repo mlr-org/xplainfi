@@ -178,6 +178,42 @@ sage_marginal_contributions = function(perm_sublist, losses, baseline, feature_n
   list(sv = sv, sv_sq = sv_sq)
 }
 
+# Observation-wise analog of `sage_marginal_contributions()`: `obs_losses` is the
+# n_test x n_coalitions matrix of observation-wise losses of the same row-major
+# growing-prefix coalitions. The sums of squares feed the observation-by-permutation
+# interaction variance of `ci_method = "loss_shap"`.
+sage_obs_contributions = function(perm_sublist, obs_losses, baseline_obs, feature_names) {
+  dims = list(NULL, feature_names)
+  obs_sum = matrix(0, nrow(obs_losses), length(feature_names), dimnames = dims)
+  obs_sq = matrix(0, nrow(obs_losses), length(feature_names), dimnames = dims)
+
+  for (i in seq_along(perm_sublist)) {
+    perm = perm_sublist[[i]]
+    p = length(perm)
+    prev = baseline_obs
+    for (j in seq_len(p)) {
+      current = obs_losses[, (i - 1L) * p + j]
+      contribution = prev - current
+      obs_sum[, perm[j]] = obs_sum[, perm[j]] + contribution
+      obs_sq[, perm[j]] = obs_sq[, perm[j]] + contribution^2
+      prev = current
+    }
+  }
+
+  list(sum = obs_sum, sq = obs_sq)
+}
+
+# Shapley weights as a 2^p x p matrix W with phi = t(W) %*% losses, so that observation-wise
+# losses accumulate chunk-wise: coalition S enters phi_i with +w(|S|) if it lacks feature i
+# and with -w(|S| - 1) if it contains it, where w(k) = 1 / (p * choose(p - 1, k)).
+sage_exact_weights = function(masks, bit) {
+  p = length(bit)
+  member = outer(masks, bit, function(mask, b) bitwAnd(mask, b) > 0L)
+  size = rowSums(member)
+  w = function(k) 1 / (p * choose(p - 1L, k))
+  ifelse(member, -w(size - 1L), w(size))
+}
+
 # Number of evaluated coalitions: one empty-coalition baseline plus m growing prefixes per
 # permutation, or all 2^m for exact enumeration. The currency in which estimators are
 # comparable, unlike their own budget units.

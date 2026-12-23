@@ -521,6 +521,78 @@ importance_loco = function(
   test_obs_importance(obs_loss_agg, test, alternative, conf_level, p_adjust, aggregator)
 }
 
+#' Observation-wise inference for SAGE values
+#'
+#' One-sample t-test on the observation-wise SAGE values, with the Monte Carlo variance of the
+#' permutation estimator added: observations share the sampled permutations, so that error does not
+#' average out over them. The interaction variance is contained in both the between-observation and
+#' the Monte Carlo variance and is subtracted once.
+#'
+#' @param obs_loss data.table with columns `feature`, `iter_rsmp`, `row_ids`, `obs_importance`
+#' @param obs_variance data.table with columns `iter_rsmp`, `feature`, `n_obs`, `n_mc`, `var_mc`, `var_int`
+#' @param conf_level confidence level for CI
+#' @param alternative "greater" (one-sided) or "two.sided"
+#' @param p_adjust p-value adjustment method (any of stats::p.adjust.methods)
+#' @return data.table with feature, importance, se, statistic, p.value, conf_lower, conf_upper
+#' @noRd
+importance_sage_loss_shap = function(
+  obs_loss,
+  obs_variance,
+  conf_level,
+  alternative,
+  p_adjust = "none",
+  loss_scale = 0
+) {
+  # The data.table NSE tax
+  obs_importance = importance = se = statistic = p.value = feature = NULL
+  n_obs = n_mc = var_obs = var_mc = var_int = var_total = df = df_denom_mc = weight = NULL
+  conf_lower = conf_upper = NULL
+
+  obs_agg = obs_loss[, list(obs_importance = mean(obs_importance)), by = c("row_ids", "feature")]
+  res = obs_agg[,
+    list(importance = mean(obs_importance), var_obs = stats::var(obs_importance) / .N, n_obs = .N),
+    by = "feature"
+  ]
+
+  # Iterations sample their permutations independently and enter the pooled mean by their share of observations.
+  mc = copy(obs_variance)[, weight := n_obs / sum(n_obs), by = "feature"]
+  mc = mc[,
+    list(
+      var_mc = sum(weight^2 * var_mc),
+      var_int = sum(weight^2 * var_int),
+      df_denom_mc = sum(ifelse(var_mc > 0, (weight^2 * var_mc)^2 / (n_mc - 1), 0))
+    ),
+    by = "feature"
+  ]
+  res = res[mc, on = "feature"]
+
+  # The true variance is at least each of its two estimated parts, which bounds the subtraction.
+  res[, var_total := pmax(var_obs + var_mc - var_int, var_obs, var_mc)]
+  res[, se := sqrt(var_total)]
+  # Satterthwaite degrees of freedom for the sum of the two variance estimates.
+  res[, df := ifelse(var_total > 0, var_total^2 / (var_obs^2 / (n_obs - 1) + df_denom_mc), n_obs - 1)]
+  # Values that are zero up to floating point error (unused feature, featureless learner) are no
+  # evidence against the null, whatever the ratio of their rounding errors.
+  # The error is relative to the size of the losses, not of the values, which may all be zero.
+  tol = sqrt(.Machine$double.eps) * max(loss_scale, abs(res$importance))
+  res[, statistic := ifelse(pmax(abs(importance), se) > tol, importance / se, 0)]
+
+  ci_alpha = adjust_ci_alpha(1 - conf_level, p_adjust, nrow(res))
+  if (alternative == "greater") {
+    res[, p.value := stats::pt(statistic, df = df, lower.tail = FALSE)]
+    res[, let(conf_lower = importance - stats::qt(1 - ci_alpha, df = df) * se, conf_upper = Inf)]
+  } else {
+    res[, p.value := 2 * stats::pt(abs(statistic), df = df, lower.tail = FALSE)]
+    res[, let(
+      conf_lower = importance - stats::qt(1 - ci_alpha / 2, df = df) * se,
+      conf_upper = importance + stats::qt(1 - ci_alpha / 2, df = df) * se
+    )]
+  }
+
+  res = res[, list(feature, importance, se, statistic, p.value, conf_lower, conf_upper)]
+  adjust_pvalues(res, p_adjust)
+}
+
 # Score Relation Helpers ----
 
 #' Ratio of two score vectors with a zero-denominator guard

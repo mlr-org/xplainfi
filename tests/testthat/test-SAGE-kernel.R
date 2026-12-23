@@ -107,9 +107,16 @@ test_that("kernel estimator converges to the exact estimator", {
   learner = lrn("regr.rpart")
   resampling = rsmp("holdout")$instantiate(task)
 
-  # Share the background subsample so both estimators target the same value function.
+  # One fixed background set, shared through the seed, so both estimators target the same value function.
   set.seed(1097)
-  exact = MarginalSAGE$new(task, learner, resampling = resampling, estimator = "exact", n_samples = 20L)
+  exact = MarginalSAGE$new(
+    task,
+    learner,
+    resampling = resampling,
+    estimator = "exact",
+    n_samples = 20L,
+    background = "fixed"
+  )
   exact$compute()
   set.seed(1097)
   kernel = MarginalSAGE$new(
@@ -119,7 +126,8 @@ test_that("kernel estimator converges to the exact estimator", {
     estimator = "kernel",
     n_coalitions = 8192L,
     early_stopping = FALSE,
-    n_samples = 20L
+    n_samples = 20L,
+    background = "fixed"
   )
   kernel$compute()
 
@@ -142,7 +150,8 @@ test_that("kernel estimator converges to the exact estimator", {
     msr("classif.logloss"),
     resampling_c,
     estimator = "exact",
-    n_samples = 20L
+    n_samples = 20L,
+    background = "fixed"
   )
   exact_c$compute()
   set.seed(3)
@@ -154,7 +163,8 @@ test_that("kernel estimator converges to the exact estimator", {
     estimator = "kernel",
     n_coalitions = 2048L,
     early_stopping = FALSE,
-    n_samples = 20L
+    n_samples = 20L,
+    background = "fixed"
   )
   kernel_c$compute()
   cmp_c = merge(exact_c$importance(), kernel_c$importance(), by = "feature")
@@ -295,6 +305,8 @@ test_that("the empty-coalition loss reports its own sampling variance", {
   checkmate::expect_number(mean(reps$var) / var(reps$loss), lower = 0.7, upper = 1.4)
 
   msage = MarginalSAGE$new(task, learner, n_samples = 20L)
+  msage$.__enclos_env__$private$.prepare_iteration(1L)
+  test_dt = task$data(rows = msage$resampling$test_set(1L))
   expect_identical(msage$.__enclos_env__$private$.null_loss(learner, test_dt)$var, 0)
 })
 
@@ -375,4 +387,20 @@ test_that("kernel estimator guards its arguments", {
   )
   expect_warning(sage$compute(check_interval = 2L), "ignored")
   expect_error(suppressWarnings(sage$n_permutations <- 5L), "only valid")
+})
+
+test_that("kernel estimator has no ci_method = \"loss_shap\"", {
+  set.seed(4476)
+  task = sim_dgp_independent(n = 90)
+  sage = MarginalSAGE$new(
+    task = task,
+    learner = lrn("regr.rpart"),
+    estimator = "kernel",
+    n_coalitions = 512L,
+    early_stopping = FALSE,
+    n_samples = 10L
+  )
+  sage$compute()
+  expect_error(sage$importance(ci_method = "loss_shap"), "not available for")
+  expect_warning(expect_null(sage$obs_loss()), "No observation-wise SAGE values")
 })

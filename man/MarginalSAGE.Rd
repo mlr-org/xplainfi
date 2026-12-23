@@ -7,6 +7,32 @@
 \link{SAGE} with marginal sampling (features are marginalized independently).
 This is the standard SAGE implementation.
 }
+\details{
+\strong{Background data}: Features outside a coalition are marginalized by averaging the model's predictions over
+\code{n_samples} background rows, which replace those features blockwise.
+The background rows are taken from the training rows of each resampling iteration, so a test observation is
+never part of its own background (or from \code{background_row_ids} if given).
+They are drawn once per resampling iteration and kept, so recomputing targets the same value function.
+\itemize{
+\item \code{background = "observation"} (default) draws a separate set of \code{n_samples} rows for every test observation,
+used for all coalitions of that observation.
+The variability from the choice of background rows is then independent across observations, averages out
+over the test set, and is part of the between-observation variance of \code{ci_method = "loss_shap"}.
+The kernel estimator pairs coalition draws with single observations and draws a new set for every draw.
+\item \code{background = "fixed"} uses the same \code{n_samples} rows for all test observations.
+This is what the Python \code{sage} package and \code{shap} do with the background data they are given,
+so use it together with \code{background_row_ids} to compare results with them on the same background rows.
+The SAGE values are then those of the value function defined by this particular background set.
+They vary with the set at a rate of \code{1 / sqrt(n_samples)}, which no standard error of a single run reflects,
+neither \verb{$convergence()} nor \verb{$importance(ci_method = "loss_shap")}.
+For features with small importance this can change the sign of the value,
+and \code{ci_method = "loss_shap"} then tests the value for that set, not for the population.
+}
+
+Both modes need the same number of model evaluations.
+In both cases the value function is the loss of a prediction averaged over \code{n_samples} rows, which differs from
+the loss under marginalization over the population by a bias of order \code{1 / n_samples}.
+}
 \examples{
 \dontshow{if (requireNamespace("ranger", quietly = TRUE) && requireNamespace("mlr3learners", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 library(mlr3)
@@ -36,12 +62,12 @@ sage$compute()
 }
 \if{html}{\out{<details><summary>Inherited methods</summary>
 <ul>
-  <li><span class="pkg-link" data-pkg="xplainfi" data-topic="FeatureImportanceMethod" data-id="importance"><a href='../../xplainfi/html/FeatureImportanceMethod.html#method-FeatureImportanceMethod-importance'><code>FeatureImportanceMethod$importance()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="xplainfi" data-topic="FeatureImportanceMethod" data-id="obs_loss"><a href='../../xplainfi/html/FeatureImportanceMethod.html#method-FeatureImportanceMethod-obs_loss'><code>FeatureImportanceMethod$obs_loss()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="xplainfi" data-topic="FeatureImportanceMethod" data-id="print"><a href='../../xplainfi/html/FeatureImportanceMethod.html#method-FeatureImportanceMethod-print'><code>FeatureImportanceMethod$print()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="xplainfi" data-topic="FeatureImportanceMethod" data-id="scores"><a href='../../xplainfi/html/FeatureImportanceMethod.html#method-FeatureImportanceMethod-scores'><code>FeatureImportanceMethod$scores()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="xplainfi" data-topic="SAGE" data-id="compute"><a href='../../xplainfi/html/SAGE.html#method-SAGE-compute'><code>SAGE$compute()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="xplainfi" data-topic="SAGE" data-id="convergence"><a href='../../xplainfi/html/SAGE.html#method-SAGE-convergence'><code>SAGE$convergence()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="xplainfi" data-topic="SAGE" data-id="importance"><a href='../../xplainfi/html/SAGE.html#method-SAGE-importance'><code>SAGE$importance()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="xplainfi" data-topic="SAGE" data-id="obs_loss"><a href='../../xplainfi/html/SAGE.html#method-SAGE-obs_loss'><code>SAGE$obs_loss()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="xplainfi" data-topic="SAGE" data-id="plot_convergence"><a href='../../xplainfi/html/SAGE.html#method-SAGE-plot_convergence'><code>SAGE$plot_convergence()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="xplainfi" data-topic="SAGE" data-id="reset"><a href='../../xplainfi/html/SAGE.html#method-SAGE-reset'><code>SAGE$reset()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="xplainfi" data-topic="SAGE" data-id="value_function"><a href='../../xplainfi/html/SAGE.html#method-SAGE-value_function'><code>SAGE$value_function()</code></a></span></li>
@@ -69,7 +95,9 @@ sage$compute()
   early_stopping = NULL,
   se_threshold = 0.025,
   min_permutations = 10L,
-  check_interval = 1L
+  check_interval = 1L,
+  background = c("observation", "fixed"),
+  background_row_ids = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -78,6 +106,15 @@ sage$compute()
     \describe{
       \item{\code{task, learner, measure, resampling, features, estimator, n_permutations, n_coalitions, max_features}}{Passed to \link{SAGE}.}
       \item{\code{batch_size, n_samples, early_stopping, se_threshold, min_permutations, check_interval}}{Passed to \link{SAGE}.}
+      \item{\code{background}}{(\code{character(1)}: \code{"observation"}) How the background data for marginalization is drawn,
+see Details.
+\code{"observation"} draws a separate set of \code{n_samples} background rows for every test observation.
+\code{"fixed"} uses one set of \code{n_samples} background rows for all test observations of a resampling iteration,
+as the Python \code{sage} package does.}
+      \item{\code{background_row_ids}}{(\code{integer()} | \code{NULL}) Row ids of \code{task} to take the background data from.
+If \code{NULL} (default), the training rows of each resampling iteration are used.
+With \code{background = "observation"} they are the pool the sets are drawn from.
+With \code{background = "fixed"} the given rows are the background set as is, and \code{n_samples} is set to their number.}
     }
     \if{html}{\out{</div>}}
   }

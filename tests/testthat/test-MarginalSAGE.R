@@ -448,3 +448,137 @@ test_that("MarginalSAGE budget lives in the param_set; old fields are deprecated
   expect_equal(sage$param_set$values$n_permutations, 5L)
   expect_equal(sage$budget$requested, 5)
 })
+
+test_that("permutation estimator supports ci_method = \"loss_shap\"", {
+  set.seed(9157)
+  task = sim_dgp_interactions(n = 150)
+  sage = MarginalSAGE$new(task = task, learner = lrn("regr.rpart"), n_permutations = 6L, n_samples = 20L)
+  sage$compute()
+  obs_mean = sage$obs_loss()[,
+    list(importance = mean(obs_importance), se = sd(obs_importance) / sqrt(.N)),
+    keyby = "feature"
+  ]
+  expect_equal(obs_mean$importance, sage$importance()$importance, tolerance = 1e-10)
+  imp = sage$importance(ci_method = "loss_shap")
+  expect_importance_dt(imp, features = sage$features)
+  # Shared permutations can only add to the between-observation variance.
+  checkmate::expect_numeric(imp$se - obs_mean$se, lower = -1e-12, any.missing = FALSE)
+
+  task_binary = tgen("2dnormals")$generate(n = 120)
+  sage_binary = MarginalSAGE$new(
+    task = task_binary,
+    learner = lrn("classif.rpart", predict_type = "prob"),
+    measure = msr("classif.logloss"),
+    n_permutations = 4L,
+    n_samples = 20L
+  )
+  sage_binary$compute()
+  expect_equal(
+    sage_binary$obs_loss()[, mean(obs_importance), keyby = "feature"]$V1,
+    sage_binary$importance()$importance,
+    tolerance = 1e-10
+  )
+  expect_importance_dt(sage_binary$importance(ci_method = "loss_shap"), features = sage_binary$features)
+
+  sage_single = MarginalSAGE$new(task = task, learner = lrn("regr.rpart"), n_permutations = 1L, n_samples = 20L)
+  sage_single$compute()
+  expect_error(sage_single$importance(ci_method = "loss_shap"), "at least two permutations")
+
+  sage_cv = MarginalSAGE$new(
+    task = task,
+    learner = lrn("regr.rpart"),
+    resampling = rsmp("cv", folds = 3),
+    n_permutations = 3L,
+    n_samples = 20L
+  )
+  sage_cv$compute()
+  expect_warning(imp_cv <- sage_cv$importance(ci_method = "loss_shap"), "single test set")
+  expect_importance_dt(imp_cv, features = sage_cv$features)
+})
+
+test_that("background is drawn from the training rows, fixed or per observation", {
+  set.seed(5521)
+  task = sim_dgp_independent(n = 90)
+  resampling = rsmp("cv", folds = 3)$instantiate(task)
+  background_rows = function(sage, iter) {
+    priv = sage$.__enclos_env__$private
+    priv$.prepare_iteration(iter)
+    list(data = priv$background_data, idx = priv$.background_idx)
+  }
+  in_train = function(bg, iter) {
+    train = task$data(rows = resampling$train_set(iter), cols = task$feature_names)
+    nrow(merge(unique(bg), train, by = task$feature_names)) == nrow(unique(bg))
+  }
+
+  fixed = MarginalSAGE$new(
+    task,
+    lrn("regr.rpart"),
+    resampling = resampling,
+    n_permutations = 3L,
+    n_samples = 10L,
+    background = "fixed"
+  )
+  fixed$compute()
+  expect_importance_dt(fixed$importance(), features = fixed$features)
+  bg1 = background_rows(fixed, 1L)
+  expect_null(bg1$idx)
+  expect_identical(nrow(bg1$data), 10L)
+  expect_true(in_train(bg1$data, 1L))
+  expect_false(isTRUE(all.equal(bg1$data, background_rows(fixed, 2L)$data)))
+  imp = fixed$importance()$importance
+  fixed$compute()
+  expect_identical(background_rows(fixed, 1L)$data, bg1$data)
+
+  per_obs = MarginalSAGE$new(
+    task,
+    lrn("regr.rpart"),
+    resampling = resampling,
+    estimator = "exact",
+    n_samples = 10L
+  )
+  expect_identical(per_obs$param_set$values$background, "observation")
+  per_obs$compute()
+  expect_importance_dt(per_obs$importance(), features = per_obs$features)
+  bg_obs = background_rows(per_obs, 1L)
+  expect_identical(dim(bg_obs$idx), c(10L, length(resampling$test_set(1L))))
+  expect_identical(nrow(bg_obs$data), length(resampling$train_set(1L)))
+  expect_gt(length(unique(as.vector(bg_obs$idx))), 10L)
+  imp_obs = per_obs$importance()$importance
+  per_obs$compute()
+  expect_equal(per_obs$importance()$importance, imp_obs, tolerance = 1e-12)
+
+  kernel = MarginalSAGE$new(
+    task,
+    lrn("regr.rpart"),
+    resampling = rsmp("holdout"),
+    estimator = "kernel",
+    n_coalitions = 64L,
+    n_samples = 5L,
+    background = "observation"
+  )
+  suppressWarnings(kernel$compute())
+  expect_importance_dt(kernel$importance(), features = kernel$features)
+})
+
+test_that("background_row_ids fixes the background set", {
+  set.seed(881)
+  task = sim_dgp_independent(n = 80)
+  resampling = rsmp("holdout")$instantiate(task)
+  ids = resampling$train_set(1L)[1:12]
+
+  make = function(...) {
+    MarginalSAGE$new(task, lrn("regr.rpart"), resampling = resampling, estimator = "exact", ...)
+  }
+  a = make(background = "fixed", background_row_ids = ids, n_samples = 50L)
+  expect_identical(a$param_set$values$n_samples, 12L)
+  a$compute()
+  b = make(background = "fixed", background_row_ids = ids)
+  b$compute()
+  expect_equal(a$importance()$importance, b$importance()$importance, tolerance = 1e-12)
+  expect_error(make(background_row_ids = c(1L, 10000L)), "subset")
+
+  pooled = make(background_row_ids = ids, n_samples = 4L)
+  pooled$compute()
+  expect_identical(nrow(pooled$.__enclos_env__$private$background_data), 12L)
+  checkmate::expect_data_table(pooled$importance(ci_method = "loss_shap"), nrows = length(pooled$features))
+})

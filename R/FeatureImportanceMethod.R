@@ -181,6 +181,8 @@ FeatureImportanceMethod = R6Class(
     #' - **[CFI]**: Adds `"cpi"` (Conditional Predictive Impact), which uses observation-wise
     #'   loss differences with holdout resampling. Supports t-test, Wilcoxon, Fisher permutation,
     #'   and binomial tests. See Watson & Wright (2021).
+    #' - **[SAGE]**: Adds `"loss_shap"`, a t-test on the observation-wise SAGE values of a fixed model that accounts
+    #'   for the Monte Carlo error of the sampled permutations.
     #'
     #' ## Practical Recommendations
     #'

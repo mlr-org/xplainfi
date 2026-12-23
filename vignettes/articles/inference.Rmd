@@ -213,6 +213,7 @@ Other resampling strategies may be used but come with caveats (see below).
 
 - **CPI / cARFi** for conditional feature importance (perturbation-based, model is fixed per resampling iteration)
 - **Lei et al.** for LOCO importance (retraining-based, model is refitted without each feature)
+- **Observation-wise SAGE values** for SAGE (model is fixed, Shapley values of each observation's loss)
 
 
 ### Conditional predictive impact (CPI)
@@ -472,6 +473,39 @@ loco$importance(
 )
 ```
 
+### Observation-wise inference for SAGE
+
+SAGE values are averages over the test observations as well: for a measure whose score is the mean of observation-wise losses, the SAGE value of feature $j$ is the mean of the observation-wise Shapley values $\phi_j(i)$ of the loss.
+Covert et al. (2020) state this as a property of SAGE, and the observation-wise values are known as LossSHAP (Lundberg et al., 2020).
+With `ci_method = "loss_shap"`, a t-test on these values gives inference about the population SAGE value of the fitted model, in the same sense as CPI does for CFI.
+Gnasso (2026) derives the same interval for a conditional SAGE-type importance of the model output.
+This is different from the Monte Carlo standard errors of `$convergence()`, which only describe how far the computation has converged for the given test set and shrink to zero with more permutations.
+
+```{r sage-obs}
+sage = MarginalSAGE$new(
+	task = task,
+	learner = learner,
+	measure = measure,
+	resampling = rsmp("holdout"),
+	estimator = "exact",
+	n_samples = 50
+)
+
+sage$compute()
+sage$importance(ci_method = "loss_shap", alternative = "greater")
+```
+
+With `estimator = "exact"` the standard error is the standard error of the mean of the observation-wise values.
+The permutation estimator evaluates every sampled permutation on the whole test set, so its Monte Carlo error is shared by all observations and does not average out over them.
+The standard error then adds that Monte Carlo variance to the between-observation variance, which matters when few permutations are used.
+The kernel estimator pairs every coalition draw with a single observation and has no observation-wise values, so `ci_method = "loss_shap"` is not available for it.
+
+The same caveats as for CPI apply: the result is conditional on the fitted model, and a single test set is assumed.
+For `ConditionalSAGE` it is also conditional on the fitted sampler.
+For `MarginalSAGE` the default `background = "observation"` draws separate background rows for every test observation, so their sampling error is part of the standard error.
+With `background = "fixed"` it is not, and the result is conditional on the one background set.
+A SAGE value of zero is not the same as conditional independence of feature and target, so the one-sided test asks whether the feature improves the model's performance on average over coalitions, not whether it carries information.
+
 ## Monte Carlo standard errors of SAGE are not inference
 
 The SAGE methods report standard errors as well, in `$convergence()` and `$convergence_history`.
@@ -481,7 +515,7 @@ The intervals differ in what they treat as random, which shows in what makes the
 | Interval | Trained model | Test data | Narrows with |
 |---|---|---|---|
 | `$convergence()` of SAGE methods | fixed | fixed | sampling budget (permutations or coalitions) |
-| `"cpi"`, `"lei"` | fixed | random | test observations |
+| `"cpi"`, `"lei"`, `"loss_shap"` | fixed | random | test observations |
 | `"raw"`, `"nadeau_bengio"`, `"quantile"` | random | random | resampling iterations |
 
 The standard errors of `$convergence()` measure how much the SAGE estimates would still move with a larger sampling budget, for the trained model and the test set at hand (Covert & Lee, 2021).
@@ -489,8 +523,8 @@ They shrink towards zero with more computation and no additional data.
 A test against zero based on them would reject for every feature given enough budget, including a feature whose SAGE value on this particular test set is small but nonzero by chance.
 They answer "have I sampled enough?" and not "does this feature matter?".
 
-For inference about SAGE values, use the resampling-based methods above with a resampling that has multiple iterations.
-Every iteration samples its own permutations or coalitions, so the variability across iterations contains the Monte Carlo error.
+For inference about SAGE values, use `ci_method = "loss_shap"` for the fitted model, or the resampling-based methods with a resampling that has multiple iterations.
+Both contain the Monte Carlo error: `"loss_shap"` adds it to the between-observation variance, and every resampling iteration samples its own permutations or coalitions.
 
 <!--
 ### Why `ci_method = "lei"` and not just MAE + median?
