@@ -549,7 +549,7 @@ CFI = R6Class(
           )
         }
       }
-      # checkmate::assert_class would expect sampler to inherit from all clases, but
+      # checkmate::assert_class would expect sampler to inherit from all classes, but
       # the two are mutually exclusive (for now?)
       if (isTRUE(refit_sampler) && inherits(sampler, "KnockoffSampler")) {
         cli::cli_abort(c(

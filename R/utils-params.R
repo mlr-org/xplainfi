@@ -4,7 +4,7 @@
 #'
 #' Priority is `arg` > `stored` > `default`.
 #'
-#' @param arg,stored,default Scalar parameter values evlauted in that order
+#' @param arg,stored,default Scalar parameter values evaluated in that order
 #'
 #' @return First non-`NULL` parameter
 #' @keywords internal

@@ -1,6 +1,6 @@
 #' Package dependency helper
 #'
-#' Error if the requried package is not installed and show an informative
+#' Error if the required package is not installed and show an informative
 #' message to the user about how to install it, defaulting to installation
 #' from CRAN via `install.packages()` or some other source, e.g. a GitHub URL.
 #'

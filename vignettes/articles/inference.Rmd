@@ -406,7 +406,7 @@ Following Watson & Wright (2021), we can additionally apply Benjamini-Hochberg F
 cfi_arf$importance(ci_method = "cpi", p_adjust = "BH")
 ```
 
-Note that multiplcity adjustment is in the general case limited to p-values, and only the general Bonferroni method is easily applicable to confidence intervals.
+Note that multiplicity adjustment is in the general case limited to p-values, and only the general Bonferroni method is easily applicable to confidence intervals.
 
 
 ### Distribution-free inference for LOCO (Lei et al., 2018)

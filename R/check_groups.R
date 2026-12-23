@@ -36,7 +36,7 @@ check_groups = function(groups, all_features) {
     ))
   }
 
-  # TODO: Figure out whether it's an error or just weird if groups have overlapping features (interpreation changes at least)
+  # TODO: Figure out whether it's an error or just weird if groups have overlapping features (interpretation changes at least)
   if (anyDuplicated(group_features) > 0) {
     cli::cli_alert_warning(
       "Feature{?s} is specified in multiple groups: {.val {group_features[anyDuplicated(group_features)]}}"

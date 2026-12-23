@@ -460,7 +460,7 @@ FeatureImportanceMethod = R6Class(
     .ci_methods = c("none", "raw", "nadeau_bengio", "quantile"),
 
     # Take the raw predictions as returned by $predict_newdata_fast and convert to Prediction object fitting the task type to simplify type-specific handling
-    # @param raw_prediction `list` with elements `reponse` (vector) or `prob` (matrix) depending on task type.
+    # @param raw_prediction `list` with elements `response` (vector) or `prob` (matrix) depending on task type.
     # @param test_row_ids `integer()` test set row ids, important to ensure predictions can be matched with original observations / baseline predictions
     # .construct_pred = function(raw_prediction, test_row_ids) {
     # 	truth = self$task$truth(rows = test_row_ids)

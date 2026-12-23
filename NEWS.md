@@ -57,11 +57,11 @@
 ## New features
 
 - `FeatureSampler$sample()` and `$sample_newdata()` gain a `samples_per_row` argument (default `1L`).
-  - With `samples_per_row > 1` the sampler returns `samples_per_row * length(row_ids)` rows in draw-major order (one block of all input rows per draw), default behaviour is unchanged.
+  - With `samples_per_row > 1` the sampler returns `samples_per_row * length(row_ids)` rows in draw-major order (one block of all input rows per draw), default behavior is unchanged.
   - All in-package samplers implement `samples_per_row` natively.
 - `WVIM` and `LOCO` gain a `batch_size` constructor argument (default `NULL`) to parallelize refits.
   - It controls how many refits (`design_points`) are dispatched per internal `mlr3::benchmark()` call via the `mlr3fselect::fs("design_points")` fselector.
-  - `NULL` keeps the prior sequential single-refit behaviour (bbotk default of one design point per call). Set a positive integer (e.g. the number of `future`/`mirai` workers) so mlr3 can spread refits across workers. Previously they were dispatched one at a time and backends sat idle during LOCO/WVIM computation.
+  - `NULL` keeps the prior sequential single-refit behavior (bbotk default of one design point per call). Set a positive integer (e.g. the number of `future`/`mirai` workers) so mlr3 can spread refits across workers. Previously they were dispatched one at a time and backends sat idle during LOCO/WVIM computation.
   - Post-benchmark aggregation keys on the per-design-point resample-result `uhash`, so scores/obs-losses are attributed correctly for any `batch_size`.
 
 ## Performance
@@ -83,7 +83,7 @@
 
 ## Internal changes
 
-- The `KnockoffSampler` `n_repeats > iters` cap-and-warn behaviour moved from `PerturbationImportance$initialize()` into `KnockoffSampler$sample()` itself; behaviour is unchanged.
+- The `KnockoffSampler` `n_repeats > iters` cap-and-warn behavior moved from `PerturbationImportance$initialize()` into `KnockoffSampler$sample()` itself; behavior is unchanged.
 
 # xplainfi 1.1.0
 

@@ -48,3 +48,5 @@
 ^codemeta\.json$
 ^vignettes/articles$
 ^jarl\.toml$
+^TODO\.md$
+^coverage\.html$

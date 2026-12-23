@@ -10,7 +10,7 @@
 #' Alternative knockoff samplers include `knockoff_seq()` from the `seqknockoff` package
 #' available on GitHub: <https://github.com/kormama1/seqknockoff>.
 #'
-#' Knockoffs are related to the `ConditionalSampler` familty, with key differences:
+#' Knockoffs are related to the `ConditionalSampler` family, with key differences:
 #' They do not allow specifying a `conditioning_set`
 #'
 #' @examplesIf requireNamespace("knockoff", quietly = TRUE)

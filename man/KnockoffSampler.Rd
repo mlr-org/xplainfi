@@ -14,7 +14,7 @@ Gaussian knockoff sampler for numeric features.
 Alternative knockoff samplers include \code{knockoff_seq()} from the \code{seqknockoff} package
 available on GitHub: \url{https://github.com/kormama1/seqknockoff}.
 
-Knockoffs are related to the \code{ConditionalSampler} familty, with key differences:
+Knockoffs are related to the \code{ConditionalSampler} family, with key differences:
 They do not allow specifying a \code{conditioning_set}
 }
 \examples{

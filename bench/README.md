@@ -70,7 +70,7 @@ isolates coalition bookkeeping cost from prediction cost; the default
 regime.
 
 The fingerprint should match bitwise across runs with the same seed on
-the same code; a changed fingerprint flags a behavioural change, while
+the same code; a changed fingerprint flags a behavioral change, while
 `wall_s` tracks the performance impact.
 
 ### Cross-branch regression check (`bench-cross-branch.R`)
