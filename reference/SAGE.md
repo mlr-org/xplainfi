@@ -168,14 +168,18 @@ volume 130, 3457–3465.
   `n_features` per permutation; two anchors plus two per coalition draw
   for the kernel estimator; `2^n_features` for the exact estimator), the
   number of model rows predicted `n_rows`, and whether the computation
-  `converged`. `n_evals` counts coalition evaluations, which differ in
-  cost between estimators (the kernel estimator evaluates a coalition on
-  one test observation, the others on the whole test set), so `n_rows`
-  is the unit in which estimators are comparable. `used`, `n_evals`, and
-  `n_rows` are `NA` before `$compute()`; `converged` is `NA` for the
-  exact estimator, which has no criterion to meet. With multiple
-  resampling iterations it describes the first iteration, whose budget
-  the remaining ones reuse (see `early_stopping`).
+  `converged`.
+  [ConditionalSAGE](https://mlr-org.github.io/xplainfi/reference/ConditionalSAGE.md)
+  evaluates the empty coalition twice with the permutation and kernel
+  estimators, which adds one evaluation. `n_evals` counts coalition
+  evaluations, which differ in cost between estimators (the kernel
+  estimator evaluates a coalition on one test observation, the others on
+  the whole test set), so `n_rows` is the unit in which estimators are
+  comparable. `used`, `n_evals`, and `n_rows` are `NA` before
+  `$compute()`; `converged` is `NA` for the exact estimator, which has
+  no criterion to meet. With multiple resampling iterations it describes
+  the first iteration, whose budget the remaining ones reuse (see
+  `early_stopping`).
 
 - `n_permutations_used`:
 

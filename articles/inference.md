@@ -676,7 +676,7 @@ cfi_arf$importance(ci_method = "cpi", p_adjust = "BH")
 #> 4: 0.0003013793
 ```
 
-Note that multiplcity adjustment is in the general case limited to
+Note that multiplicity adjustment is in the general case limited to
 p-values, and only the general Bonferroni method is easily applicable to
 confidence intervals.
 

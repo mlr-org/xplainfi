@@ -155,14 +155,14 @@
 <h3 id="new-features-1-2-0">New features<a class="anchor" aria-label="anchor" href="#new-features-1-2-0"></a></h3>
 <ul><li>
 <code>FeatureSampler$sample()</code> and <code>$sample_newdata()</code> gain a <code>samples_per_row</code> argument (default <code>1L</code>).
-<ul><li>With <code>samples_per_row &gt; 1</code> the sampler returns <code>samples_per_row * length(row_ids)</code> rows in draw-major order (one block of all input rows per draw), default behaviour is unchanged.</li>
+<ul><li>With <code>samples_per_row &gt; 1</code> the sampler returns <code>samples_per_row * length(row_ids)</code> rows in draw-major order (one block of all input rows per draw), default behavior is unchanged.</li>
 <li>All in-package samplers implement <code>samples_per_row</code> natively.</li>
 </ul></li>
 <li>
 <code>WVIM</code> and <code>LOCO</code> gain a <code>batch_size</code> constructor argument (default <code>NULL</code>) to parallelize refits.
 <ul><li>It controls how many refits (<code>design_points</code>) are dispatched per internal <code><a href="https://mlr3.mlr-org.com/reference/benchmark.html" class="external-link">mlr3::benchmark()</a></code> call via the <code>mlr3fselect::fs("design_points")</code> fselector.</li>
 <li>
-<code>NULL</code> keeps the prior sequential single-refit behaviour (bbotk default of one design point per call). Set a positive integer (e.g. the number of <code>future</code>/<code>mirai</code> workers) so mlr3 can spread refits across workers. Previously they were dispatched one at a time and backends sat idle during LOCO/WVIM computation.</li>
+<code>NULL</code> keeps the prior sequential single-refit behavior (bbotk default of one design point per call). Set a positive integer (e.g. the number of <code>future</code>/<code>mirai</code> workers) so mlr3 can spread refits across workers. Previously they were dispatched one at a time and backends sat idle during LOCO/WVIM computation.</li>
 <li>Post-benchmark aggregation keys on the per-design-point resample-result <code>uhash</code>, so scores/obs-losses are attributed correctly for any <code>batch_size</code>.</li>
 </ul></li>
 </ul></div>
@@ -195,7 +195,7 @@
 </ul></div>
 <div class="section level3">
 <h3 id="internal-changes-1-2-0">Internal changes<a class="anchor" aria-label="anchor" href="#internal-changes-1-2-0"></a></h3>
-<ul><li>The <code>KnockoffSampler</code> <code>n_repeats &gt; iters</code> cap-and-warn behaviour moved from <code>PerturbationImportance$initialize()</code> into <code>KnockoffSampler$sample()</code> itself; behaviour is unchanged.</li>
+<ul><li>The <code>KnockoffSampler</code> <code>n_repeats &gt; iters</code> cap-and-warn behavior moved from <code>PerturbationImportance$initialize()</code> into <code>KnockoffSampler$sample()</code> itself; behavior is unchanged.</li>
 </ul></div>
 </div>
     <div class="section level2">

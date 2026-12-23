@@ -230,7 +230,7 @@ CRAN release: 2026-07-24
   `samples_per_row` argument (default `1L`).
   - With `samples_per_row > 1` the sampler returns
     `samples_per_row * length(row_ids)` rows in draw-major order (one
-    block of all input rows per draw), default behaviour is unchanged.
+    block of all input rows per draw), default behavior is unchanged.
   - All in-package samplers implement `samples_per_row` natively.
 - `WVIM` and `LOCO` gain a `batch_size` constructor argument (default
   `NULL`) to parallelize refits.
@@ -238,7 +238,7 @@ CRAN release: 2026-07-24
     internal
     [`mlr3::benchmark()`](https://mlr3.mlr-org.com/reference/benchmark.html)
     call via the `mlr3fselect::fs("design_points")` fselector.
-  - `NULL` keeps the prior sequential single-refit behaviour (bbotk
+  - `NULL` keeps the prior sequential single-refit behavior (bbotk
     default of one design point per call). Set a positive integer
     (e.g. the number of `future`/`mirai` workers) so mlr3 can spread
     refits across workers. Previously they were dispatched one at a time
@@ -302,9 +302,9 @@ CRAN release: 2026-07-24
 
 ### Internal changes
 
-- The `KnockoffSampler` `n_repeats > iters` cap-and-warn behaviour moved
+- The `KnockoffSampler` `n_repeats > iters` cap-and-warn behavior moved
   from `PerturbationImportance$initialize()` into
-  `KnockoffSampler$sample()` itself; behaviour is unchanged.
+  `KnockoffSampler$sample()` itself; behavior is unchanged.
 
 ## xplainfi 1.1.0
 
