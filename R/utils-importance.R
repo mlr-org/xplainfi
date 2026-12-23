@@ -535,7 +535,14 @@ importance_loco = function(
 #' @param p_adjust p-value adjustment method (any of stats::p.adjust.methods)
 #' @return data.table with feature, importance, se, statistic, p.value, conf_lower, conf_upper
 #' @noRd
-importance_sage_loss_shap = function(obs_loss, obs_variance, conf_level, alternative, p_adjust = "none") {
+importance_sage_loss_shap = function(
+  obs_loss,
+  obs_variance,
+  conf_level,
+  alternative,
+  p_adjust = "none",
+  loss_scale = 0
+) {
   # The data.table NSE tax
   obs_importance = importance = se = statistic = p.value = feature = NULL
   n_obs = n_mc = var_obs = var_mc = var_int = var_total = df = df_denom_mc = weight = NULL
@@ -566,7 +573,9 @@ importance_sage_loss_shap = function(obs_loss, obs_variance, conf_level, alterna
   res[, df := ifelse(var_total > 0, var_total^2 / (var_obs^2 / (n_obs - 1) + df_denom_mc), n_obs - 1)]
   # Values that are zero up to floating point error (unused feature, featureless learner) are no
   # evidence against the null, whatever the ratio of their rounding errors.
-  res[, statistic := ifelse(se > 1e-12 * max(se, abs(importance)), importance / se, 0)]
+  # The error is relative to the size of the losses, not of the values, which may all be zero.
+  tol = sqrt(.Machine$double.eps) * max(loss_scale, abs(res$importance))
+  res[, statistic := ifelse(pmax(abs(importance), se) > tol, importance / se, 0)]
 
   ci_alpha = adjust_ci_alpha(1 - conf_level, p_adjust, nrow(res))
   if (alternative == "greater") {

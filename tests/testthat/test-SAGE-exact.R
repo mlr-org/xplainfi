@@ -279,6 +279,28 @@ test_that("observation-wise SAGE values average to the SAGE values and give ci_m
   expect_importance_dt(sage_multi$importance(ci_method = "loss_shap"), features = sage_multi$features)
 })
 
+test_that("ci_method = \"loss_shap\" does not test rounding errors of unused features", {
+  set.seed(6143)
+  task = sim_dgp_independent(n = 150)
+  # A stump uses one feature, the featureless learner none.
+  stump = MarginalSAGE$new(task, lrn("regr.rpart", maxdepth = 1L), estimator = "exact", n_samples = 10L)
+  stump$compute()
+  imp = stump$importance(ci_method = "loss_shap", alternative = "greater")
+  used = stump$resample_result$learners[[1L]]$selected_features()
+  expect_length(used, 1L)
+  expect_identical(imp[!feature %in% used, statistic], rep(0, nrow(imp) - 1L))
+  expect_identical(imp[!feature %in% used, p.value], rep(0.5, nrow(imp) - 1L))
+  expect_gt(imp[feature %in% used, statistic], 0)
+
+  for (estimator in c("exact", "permutation")) {
+    none = MarginalSAGE$new(task, lrn("regr.featureless"), estimator = estimator, n_samples = 10L)
+    none$compute()
+    imp = none$importance(ci_method = "loss_shap")
+    expect_identical(imp$statistic, rep(0, nrow(imp)))
+    expect_identical(imp$p.value, rep(1, nrow(imp)))
+  }
+})
+
 test_that("ci_method = \"loss_shap\" requires a mean-decomposable observation-wise loss", {
   set.seed(6043)
   task = sim_dgp_independent(n = 90)

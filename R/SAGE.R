@@ -678,7 +678,8 @@ SAGE = R6Class(
         obs_variance = private$.obs_variance,
         conf_level = conf_level,
         alternative = alternative,
-        p_adjust = p_adjust
+        p_adjust = p_adjust,
+        loss_scale = mean(abs(self$resample_result$obs_loss(measures = self$measure)[[self$measure$id]]))
       )
       setkeyv(agg_importance, "feature")
       agg_importance[]
