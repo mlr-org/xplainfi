@@ -181,11 +181,11 @@ sage_marginal_contributions = function(perm_sublist, losses, baseline, feature_n
 # Number of evaluated coalitions: one empty-coalition baseline plus m growing prefixes per
 # permutation, or all 2^m for exact enumeration. The currency in which estimators are
 # comparable, unlike their own budget units.
-sage_n_evals = function(estimator, m, budget) {
+sage_n_evals = function(estimator, m, budget, random_null = FALSE) {
   switch(
     estimator,
-    permutation = 1 + budget * m,
-    kernel = 2 + 2 * budget,
+    permutation = 1 + random_null + budget * m,
+    kernel = 2 + random_null + 2 * budget,
     exact = 2^m
   )
 }
@@ -193,14 +193,15 @@ sage_n_evals = function(estimator, m, budget) {
 # Model rows predicted: every coalition evaluation expands to n_samples rows per test
 # observation; the kernel estimator evaluates its anchors on the test set but each draw on
 # a single observation.
-sage_n_rows = function(estimator, m, budget, n_test, n_samples) {
+# `random_null`: the empty coalition is evaluated twice on the test set (ConditionalSAGE).
+sage_n_rows = function(estimator, m, budget, n_test, n_samples, random_null = FALSE) {
   if (is.null(n_test)) {
     return(NA_real_)
   }
   switch(
     estimator,
-    permutation = (1 + budget * m) * n_test * n_samples,
-    kernel = (2 * n_test + 2 * budget) * n_samples,
+    permutation = (1 + random_null + budget * m) * n_test * n_samples,
+    kernel = ((2 + random_null) * n_test + 2 * budget) * n_samples,
     exact = 2^m * n_test * n_samples
   )
 }

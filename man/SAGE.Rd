@@ -133,6 +133,8 @@ effort: the \code{estimator}, its \code{unit} of budget, the \code{requested} up
 \code{n_evals} (one empty-coalition baseline plus \code{n_features} per permutation; two anchors plus two per
 coalition draw for the kernel estimator; \code{2^n_features} for the exact estimator), the number of model
 rows predicted \code{n_rows}, and whether the computation \code{converged}.
+\link{ConditionalSAGE} evaluates the empty coalition twice with the permutation and kernel estimators,
+which adds one evaluation.
 \code{n_evals} counts coalition evaluations, which differ in cost between estimators (the kernel
 estimator evaluates a coalition on one test observation, the others on the whole test set), so
 \code{n_rows} is the unit in which estimators are comparable.

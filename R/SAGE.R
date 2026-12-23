@@ -604,6 +604,8 @@ SAGE = R6Class(
     #'   `n_evals` (one empty-coalition baseline plus `n_features` per permutation; two anchors plus two per
     #'   coalition draw for the kernel estimator; `2^n_features` for the exact estimator), the number of model
     #'   rows predicted `n_rows`, and whether the computation `converged`.
+    #'   [ConditionalSAGE] evaluates the empty coalition twice with the permutation and kernel estimators,
+    #'   which adds one evaluation.
     #'   `n_evals` counts coalition evaluations, which differ in cost between estimators (the kernel
     #'   estimator evaluates a coalition on one test observation, the others on the whole test set), so
     #'   `n_rows` is the unit in which estimators are comparable.
@@ -629,8 +631,12 @@ SAGE = R6Class(
           exact = 2^m
         ),
         used = as.numeric(used %||% NA_real_),
-        n_evals = if (is.null(used)) NA_real_ else sage_n_evals(estimator, m, used),
-        n_rows = if (is.null(used)) NA_real_ else sage_n_rows(estimator, m, used, private$.n_test, values$n_samples),
+        n_evals = if (is.null(used)) NA_real_ else sage_n_evals(estimator, m, used, private$.random_null),
+        n_rows = if (is.null(used)) {
+          NA_real_
+        } else {
+          sage_n_rows(estimator, m, used, private$.n_test, values$n_samples, private$.random_null)
+        },
         converged = self$converged
       )
     },
@@ -814,13 +820,14 @@ SAGE = R6Class(
         # Used for plotting, early stopping, and uncertainty quantification.
         checkpoint_history = data.table(
           budget = n_completed,
-          n_evals = sage_n_evals("permutation", length(self$features), n_completed),
+          n_evals = sage_n_evals("permutation", length(self$features), n_completed, private$.random_null),
           n_rows = sage_n_rows(
             "permutation",
             length(self$features),
             n_completed,
             nrow(test_dt),
-            self$param_set$values$n_samples
+            self$param_set$values$n_samples,
+            private$.random_null
           ),
           feature = names(current_avg),
           importance = as.numeric(current_avg),
@@ -919,8 +926,8 @@ SAGE = R6Class(
       history_row = function(n_done, phi, se = NA_real_) {
         data.table(
           budget = n_done,
-          n_evals = sage_n_evals("kernel", m, n_done),
-          n_rows = sage_n_rows("kernel", m, n_done, n_test, n_samples),
+          n_evals = sage_n_evals("kernel", m, n_done, private$.random_null),
+          n_rows = sage_n_rows("kernel", m, n_done, n_test, n_samples, private$.random_null),
           feature = features,
           importance = as.numeric(phi),
           se = as.numeric(se)
@@ -1143,6 +1150,9 @@ SAGE = R6Class(
       n_test = nrow(test_dt)
       combined_data = private$.expand_coalitions_data(test_dt, list(character(0), character(0)))
       predictions = sage_batch_predict(learner, combined_data, self$task, batch_size, self$task$task_type)
+      if (anyNA(predictions)) {
+        cli::cli_warn("Encountered missing values in model prediction")
+      }
       avg_preds = sage_aggregate_predictions(combined_data, predictions, self$task$task_type, self$task$class_names)
       setkey(avg_preds, .coalition_id, .test_instance_id)
       truth = test_dt[[self$task$target_names]]

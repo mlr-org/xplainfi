@@ -283,6 +283,8 @@ test_that("ConditionalSAGE SE tracking in convergence_history", {
   # Check structure of convergence_history
   expected_cols = c("budget", "n_evals", "n_rows", "feature", "importance", "se")
   expect_setequal(colnames(sage$convergence_history), expected_cols)
+  # The empty coalition is evaluated twice
+  expect_equal(sage$budget$n_evals, 2 + 6 * length(sage$features))
 
   # SE values should be non-negative and finite
   se_values = sage$convergence_history$se

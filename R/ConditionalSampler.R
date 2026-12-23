@@ -137,12 +137,18 @@ ConditionalSampler = R6Class(
 
       n = nrow(newdata)
       features = colnames(mask)
-      key = apply(mask, 1L, function(row) paste(as.integer(row), collapse = ""))
-      groups = unique(key)
+      # Rows grouped by mask, in order of first appearance. The binary code of a mask is exact in a double
+      # for up to 52 features.
+      key = if (ncol(mask) <= 52L) {
+        drop(mask %*% 2^(seq_len(ncol(mask)) - 1L))
+      } else {
+        apply(mask, 1L, function(row) paste(as.integer(row), collapse = ""))
+      }
+      groups = split(seq_len(n), match(key, unique(key)))
       out = vector("list", length(groups))
       positions = vector("list", length(groups))
       for (g in seq_along(groups)) {
-        idx = which(key == groups[g])
+        idx = groups[[g]]
         keep = mask[idx[1L], ]
         out[[g]] = if (all(keep)) {
           newdata[
